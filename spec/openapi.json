@@ -455,7 +455,6 @@
                         "code_signing": {
                           "invalid": true,
                           "code_sign_valid": true,
-                          "text_integrity_ok": true,
                           "application_debuggable": true,
                           "dyld_insert_libraries": [
                             "dyld_insert_libraries"
@@ -7606,7 +7605,6 @@
                   "code_signing": {
                     "invalid": true,
                     "code_sign_valid": true,
-                    "text_integrity_ok": true,
                     "application_debuggable": true,
                     "dyld_insert_libraries": [
                       "dyld_insert_libraries"
@@ -7720,7 +7718,6 @@
               "code_signing": {
                 "invalid": true,
                 "code_sign_valid": true,
-                "text_integrity_ok": true,
                 "application_debuggable": true,
                 "dyld_insert_libraries": [
                   "dyld_insert_libraries"
@@ -8502,7 +8499,6 @@
             "code_signing": {
               "invalid": true,
               "code_sign_valid": true,
-              "text_integrity_ok": true,
               "application_debuggable": true,
               "dyld_insert_libraries": [
                 "dyld_insert_libraries"
@@ -9252,6 +9248,9 @@
           },
           "confidence": {
             "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "How confident Foil is that this is the same device, from 0 to 100.",
             "example": 93
           },
           "source": {
@@ -9529,7 +9528,6 @@
                 "code_signing": {
                   "invalid": true,
                   "code_sign_valid": true,
-                  "text_integrity_ok": true,
                   "application_debuggable": true,
                   "dyld_insert_libraries": [
                     "dyld_insert_libraries"
@@ -10075,7 +10073,6 @@
               "code_signing": {
                 "invalid": true,
                 "code_sign_valid": true,
-                "text_integrity_ok": true,
                 "application_debuggable": true,
                 "dyld_insert_libraries": [
                   "dyld_insert_libraries"
@@ -11472,7 +11469,8 @@
           },
           "text_integrity_ok": {
             "type": "boolean",
-            "example": true
+            "deprecated": true,
+            "description": "No longer returned. It mirrored an SDK flag that only reported whether on-disk code reads completed, not whether code was modified."
           },
           "application_debuggable": {
             "type": "boolean",
@@ -11492,7 +11490,6 @@
         "example": {
           "invalid": true,
           "code_sign_valid": true,
-          "text_integrity_ok": true,
           "application_debuggable": true,
           "dyld_insert_libraries": [
             "dyld_insert_libraries"
@@ -12106,7 +12103,6 @@
             "example": {
               "invalid": true,
               "code_sign_valid": true,
-              "text_integrity_ok": true,
               "application_debuggable": true,
               "dyld_insert_libraries": [
                 "dyld_insert_libraries"
@@ -12230,7 +12226,6 @@
           "code_signing": {
             "invalid": true,
             "code_sign_valid": true,
-            "text_integrity_ok": true,
             "application_debuggable": true,
             "dyld_insert_libraries": [
               "dyld_insert_libraries"
