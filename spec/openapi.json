@@ -1380,26 +1380,21 @@
                   "example": {
                     "error": {
                       "code": "request.validation_failed",
-                      "message": "Observation payload failed validation.",
-                      "status": 1,
-                      "retryable": true,
+                      "message": "Session evaluate payload is invalid.",
+                      "status": 400,
+                      "retryable": false,
                       "request_id": "req_cf147349a4134208aebb8c70e25fb7e1",
-                      "docs_url": "https://app.acme.co/signup",
+                      "docs_url": "https://usefoil.com/docs/api-reference/sessions",
                       "details": {
                         "fields": [
                           {
-                            "name": "Acme Growth Workspace",
-                            "issue": "required",
-                            "expected": "string",
-                            "received": "any_of"
+                            "name": "timeout_ms",
+                            "issue": "invalid_integer",
+                            "expected": "integer between 0 and 15000",
+                            "received": 20000
                           }
                         ],
-                        "allowed_values": [
-                          "verified"
-                        ],
-                        "header_name": "x-forwarded-for",
-                        "parameter_set": "browser_fingerprint",
-                        "next_action": "retry"
+                        "parameter_set": "session_evaluate"
                       }
                     }
                   }
@@ -1415,28 +1410,12 @@
                   "$ref": "#/components/schemas/ApiErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "request.validation_failed",
-                      "message": "Observation payload failed validation.",
-                      "status": 1,
-                      "retryable": true,
+                      "code": "auth.invalid_api_key",
+                      "message": "The bearer token was not recognized. Verify that the token is active and matches the correct environment before retrying.",
+                      "status": 401,
+                      "retryable": false,
                       "request_id": "req_cf147349a4134208aebb8c70e25fb7e1",
-                      "docs_url": "https://app.acme.co/signup",
-                      "details": {
-                        "fields": [
-                          {
-                            "name": "Acme Growth Workspace",
-                            "issue": "required",
-                            "expected": "string",
-                            "received": "any_of"
-                          }
-                        ],
-                        "allowed_values": [
-                          "verified"
-                        ],
-                        "header_name": "x-forwarded-for",
-                        "parameter_set": "browser_fingerprint",
-                        "next_action": "retry"
-                      }
+                      "docs_url": "https://usefoil.com/docs/api-reference/introduction"
                     }
                   }
                 }
@@ -1451,28 +1430,12 @@
                   "$ref": "#/components/schemas/ApiErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "request.validation_failed",
-                      "message": "Observation payload failed validation.",
-                      "status": 1,
-                      "retryable": true,
+                      "code": "billing.plan_limit_reached",
+                      "message": "This organization has reached the free plan limit of 100 successful getSession calls for the current UTC month. Upgrade to Pro or wait until the next month to continue.",
+                      "status": 402,
+                      "retryable": false,
                       "request_id": "req_cf147349a4134208aebb8c70e25fb7e1",
-                      "docs_url": "https://app.acme.co/signup",
-                      "details": {
-                        "fields": [
-                          {
-                            "name": "Acme Growth Workspace",
-                            "issue": "required",
-                            "expected": "string",
-                            "received": "any_of"
-                          }
-                        ],
-                        "allowed_values": [
-                          "verified"
-                        ],
-                        "header_name": "x-forwarded-for",
-                        "parameter_set": "browser_fingerprint",
-                        "next_action": "retry"
-                      }
+                      "docs_url": "https://usefoil.com/docs/api-reference/sessions"
                     }
                   }
                 }
@@ -1487,28 +1450,12 @@
                   "$ref": "#/components/schemas/ApiErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "request.validation_failed",
-                      "message": "Observation payload failed validation.",
-                      "status": 1,
-                      "retryable": true,
+                      "code": "auth.insufficient_scope",
+                      "message": "This secret key is missing the required \"sessions:update\" scope for this endpoint.",
+                      "status": 403,
+                      "retryable": false,
                       "request_id": "req_cf147349a4134208aebb8c70e25fb7e1",
-                      "docs_url": "https://app.acme.co/signup",
-                      "details": {
-                        "fields": [
-                          {
-                            "name": "Acme Growth Workspace",
-                            "issue": "required",
-                            "expected": "string",
-                            "received": "any_of"
-                          }
-                        ],
-                        "allowed_values": [
-                          "verified"
-                        ],
-                        "header_name": "x-forwarded-for",
-                        "parameter_set": "browser_fingerprint",
-                        "next_action": "retry"
-                      }
+                      "docs_url": "https://usefoil.com/docs/api-reference/sessions"
                     }
                   }
                 }
@@ -1523,28 +1470,11 @@
                   "$ref": "#/components/schemas/ApiErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "request.validation_failed",
-                      "message": "Observation payload failed validation.",
-                      "status": 1,
-                      "retryable": true,
-                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1",
-                      "docs_url": "https://app.acme.co/signup",
-                      "details": {
-                        "fields": [
-                          {
-                            "name": "Acme Growth Workspace",
-                            "issue": "required",
-                            "expected": "string",
-                            "received": "any_of"
-                          }
-                        ],
-                        "allowed_values": [
-                          "verified"
-                        ],
-                        "header_name": "x-forwarded-for",
-                        "parameter_set": "browser_fingerprint",
-                        "next_action": "retry"
-                      }
+                      "code": "request.not_found",
+                      "message": "No session was found. Verify the identifier and retry.",
+                      "status": 404,
+                      "retryable": false,
+                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1"
                     }
                   }
                 }
@@ -1556,7 +1486,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                  "$ref": "#/components/schemas/ApiErrorEnvelope",
+                  "example": {
+                    "error": {
+                      "code": "session.invalid_state",
+                      "message": "This session cannot be evaluated in its current state.",
+                      "status": 409,
+                      "retryable": false,
+                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1",
+                      "docs_url": "https://usefoil.com/docs/api-reference/transport"
+                    }
+                  }
                 }
               }
             }
@@ -1566,7 +1506,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                  "$ref": "#/components/schemas/ApiErrorEnvelope",
+                  "example": {
+                    "error": {
+                      "code": "request.validation_failed",
+                      "message": "The request payload could not be accepted. Start a new session and retry.",
+                      "status": 422,
+                      "retryable": false,
+                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1",
+                      "docs_url": "https://usefoil.com/docs/api-reference/transport"
+                    }
+                  }
                 }
               }
             }
@@ -1579,27 +1529,16 @@
                   "$ref": "#/components/schemas/ApiErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "request.validation_failed",
-                      "message": "Observation payload failed validation.",
-                      "status": 1,
+                      "code": "rate_limit.exceeded",
+                      "message": "Too many concurrent evaluate requests are already active for this session. Annotations in this request were not saved; wait for the Retry-After delay before retrying.",
+                      "status": 429,
                       "retryable": true,
                       "request_id": "req_cf147349a4134208aebb8c70e25fb7e1",
-                      "docs_url": "https://app.acme.co/signup",
+                      "docs_url": "https://usefoil.com/docs/api-reference/sessions",
                       "details": {
-                        "fields": [
-                          {
-                            "name": "Acme Growth Workspace",
-                            "issue": "required",
-                            "expected": "string",
-                            "received": "any_of"
-                          }
-                        ],
-                        "allowed_values": [
-                          "verified"
-                        ],
-                        "header_name": "x-forwarded-for",
-                        "parameter_set": "browser_fingerprint",
-                        "next_action": "retry"
+                        "next_action": "retry",
+                        "request_accepted": false,
+                        "limit_scope": "session_limit"
                       }
                     }
                   }
@@ -1616,36 +1555,38 @@
               }
             }
           },
-          "503": {
-            "description": "Foil could not evaluate the session right now. Retry after the `Retry-After` delay.",
+          "500": {
+            "description": "Unexpected failure. Retry with backoff.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "request.validation_failed",
-                      "message": "Observation payload failed validation.",
-                      "status": 1,
+                      "code": "internal.unavailable",
+                      "message": "Foil could not evaluate the requested session. Retry the request. If the problem continues, contact support and include the requestId from this response.",
+                      "status": 500,
                       "retryable": true,
-                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1",
-                      "docs_url": "https://app.acme.co/signup",
-                      "details": {
-                        "fields": [
-                          {
-                            "name": "Acme Growth Workspace",
-                            "issue": "required",
-                            "expected": "string",
-                            "received": "any_of"
-                          }
-                        ],
-                        "allowed_values": [
-                          "verified"
-                        ],
-                        "header_name": "x-forwarded-for",
-                        "parameter_set": "browser_fingerprint",
-                        "next_action": "retry"
-                      }
+                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Foil could not evaluate the session right now. Retry after the `Retry-After` delay, or after at least one second when the header is absent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope",
+                  "example": {
+                    "error": {
+                      "code": "internal.unavailable",
+                      "message": "Foil could not evaluate the requested session. Retry the request. If the problem continues, contact support and include the requestId from this response.",
+                      "status": 503,
+                      "retryable": true,
+                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1"
                     }
                   }
                 }
@@ -1653,7 +1594,7 @@
             },
             "headers": {
               "Retry-After": {
-                "description": "Seconds to wait before you retry.",
+                "description": "Seconds to wait before you retry. Usually present on `503`; wait at least one second when it is absent.",
                 "schema": {
                   "type": "integer",
                   "minimum": 0
