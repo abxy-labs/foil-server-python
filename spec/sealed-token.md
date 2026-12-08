@@ -126,6 +126,11 @@ The payload is aligned to the same public vocabulary as the Sessions API:
   - `id`
   - `confidence`
   - `identified_at`
+- `signals[]`: empty unless raw signal access is enabled for the organization
+  - `id`: the signal's public name, the same value as `signal` in the session detail's `signals_fired`
+  - `category`
+  - `confidence`
+  - `score`
 - `score_breakdown`
   - `categories`
 - `attribution`

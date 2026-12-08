@@ -1647,7 +1647,8 @@
             }
           }
         },
-        "description": "Requires the `organizations:create` secret-key scope."
+        "description": "Retired. Creating organizations through the API is no longer available, and this endpoint refuses every request. Create organizations from the dashboard.",
+        "deprecated": true
       }
     },
     "/v1/organizations/{organizationId}": {
@@ -1809,7 +1810,7 @@
           "Organizations"
         ],
         "operationId": "updateOrganization",
-        "summary": "Update a organization",
+        "summary": "Update an organization",
         "parameters": [
           {
             "name": "organizationId",
@@ -2470,7 +2471,7 @@
           "API Keys"
         ],
         "operationId": "revokeOrganizationApiKey",
-        "summary": "Revoke a organization API key",
+        "summary": "Revoke an organization API key",
         "parameters": [
           {
             "name": "organizationId",
@@ -2881,7 +2882,7 @@
           "API Keys"
         ],
         "operationId": "rotateOrganizationApiKey",
-        "summary": "Rotate a organization API key",
+        "summary": "Rotate an organization API key",
         "parameters": [
           {
             "name": "organizationId",
@@ -5192,7 +5193,6 @@
                 "sessions:update",
                 "fingerprints:list",
                 "fingerprints:read",
-                "organizations:create",
                 "organizations:read",
                 "organizations:update",
                 "api_keys:read",
@@ -5916,7 +5916,6 @@
                     "sessions:update",
                     "fingerprints:list",
                     "fingerprints:read",
-                    "organizations:create",
                     "organizations:read",
                     "organizations:update",
                     "api_keys:read",
@@ -8343,7 +8342,7 @@
                 "example": null
               }
             ],
-            "description": "Per-field behavior-plane ledger: assessment tier and plain-language findings, per-field entry mode/tone/mechanics, and field coverage. Null unless behavior-ledger access is enabled for your organization (off by default).",
+            "description": "How each form field was filled. Null unless behavior data is enabled for your organization (off by default).",
             "example": null
           }
         },
@@ -11470,7 +11469,7 @@
           "text_integrity_ok": {
             "type": "boolean",
             "deprecated": true,
-            "description": "No longer returned. It mirrored an SDK flag that only reported whether on-disk code reads completed, not whether code was modified."
+            "description": "Deprecated. Always `null`; ignore it."
           },
           "application_debuggable": {
             "type": "boolean",
@@ -12482,7 +12481,7 @@
                 "example": null
               }
             ],
-            "description": "Where the device itself is, as the network edge probe placed it. It can differ from `location` when the device connects through a VPN, proxy, or relay. Null when the probe did not run or placed nothing, and always null unless raw signal access is enabled for your organization.",
+            "description": "Where Foil places the device itself. It can differ from `location` when the device connects through a VPN, proxy, or relay. Null when Foil could not place the device, and always null unless raw signal access is enabled for your organization.",
             "example": {
               "status": "elsewhere",
               "country_code": "CA",
@@ -12567,7 +12566,7 @@
               "callback_proxy": {
                 "type": "boolean",
                 "deprecated": true,
-                "description": "Always `false` for sessions evaluated since July 30, 2026. The current IP intelligence source has no callback-proxy classification.",
+                "description": "Deprecated. Always `false`; ignore it.",
                 "example": false
               },
               "provider": {
@@ -12615,7 +12614,7 @@
               "suspicious_network": {
                 "type": "boolean",
                 "deprecated": true,
-                "description": "Always `false` for sessions evaluated since July 30, 2026. The current IP intelligence source has no suspicious-network classification.",
+                "description": "Deprecated. Always `false`; ignore it.",
                 "example": false
               }
             },
@@ -12680,7 +12679,7 @@
                   }
                 ],
                 "deprecated": true,
-                "description": "Always `null` for sessions evaluated since July 30, 2026. The current IP intelligence source does not count clients behind an address.",
+                "description": "Deprecated. Always `null`; ignore it.",
                 "example": null
               }
             },
@@ -12784,7 +12783,7 @@
               "mismatch",
               "unknown"
             ],
-            "description": "The device's time zone (`device.locale.timezone`) against the IP address's. Time zones are compared by area, the part before the first slash: `America/New_York` and `America/Chicago` match, `Europe/Berlin` and `America/New_York` do not, and UTC matches only UTC. `unknown` when either time zone is missing.",
+            "description": "The device's time zone (`device.locale.timezone`) against the IP address's time zone: `match`, `mismatch`, or `unknown` when either time zone is missing.",
             "example": "match"
           },
           "language_region": {
@@ -12943,7 +12942,7 @@
               "hidden",
               "datacenter"
             ],
-            "description": "`elsewhere`: the device's own traffic came from another country than its IP address. `behind`: the device was found past a relay, VPN, or proxy, in the IP address's country. `ip`: a direct connection, so the IP address's location is the device's. `hidden`: something stands in front of the device and nothing showed past it. `datacenter`: the device's own address, or its direct one, belongs to a data center.",
+            "description": "`elsewhere`: Foil placed the device in another country than its IP address. `behind`: the device was found past a relay, VPN, or proxy, in the IP address's country. `ip`: a direct connection, so the IP address's location is the device's. `hidden`: something stands in front of the device and nothing showed past it. `datacenter`: the device's own address, or its direct one, belongs to a data center.",
             "example": "elsewhere"
           },
           "country_code": {
@@ -12959,7 +12958,7 @@
               "string",
               "null"
             ],
-            "description": "Null when `status` is `hidden`, or when only the device's DNS server placed it, since a DNS server names a country but not a city.",
+            "description": "Null when `status` is `hidden`, or when Foil could place only the country.",
             "example": "Vancouver"
           }
         },
@@ -13594,7 +13593,7 @@
               "boolean",
               "null"
             ],
-            "description": "`true` when Foil read its identifier back from IndexedDB, otherwise `null`. No probe tests IndexedDB directly, so this field is never `false`.",
+            "description": "`true` when IndexedDB was available to the SDK, otherwise `null`.",
             "example": true
           },
           "service_worker": {
@@ -13937,8 +13936,8 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "description": "An opaque signal identifier.",
-                  "example": "E1"
+                  "description": "The signal's public name, the same value as `signal` in the session detail's `signals_fired`.",
+                  "example": "webdriver_detected"
                 },
                 "category": {
                   "type": "string",
@@ -13946,7 +13945,14 @@
                 },
                 "confidence": {
                   "type": "string",
-                  "example": "exact"
+                  "example": "strong",
+                  "enum": [
+                    "definitive",
+                    "strong",
+                    "behavioral",
+                    "weak"
+                  ],
+                  "description": "The strength of the evidence: `definitive`, `strong`, `behavioral`, or `weak`."
                 },
                 "score": {
                   "type": "integer",
@@ -13962,18 +13968,18 @@
                 }
               },
               "example": {
-                "id": "E1",
+                "id": "webdriver_detected",
                 "category": "environment",
-                "confidence": "exact",
+                "confidence": "strong",
                 "score": 60,
                 "role": "risk"
               }
             },
             "example": [
               {
-                "id": "E1",
+                "id": "webdriver_detected",
                 "category": "environment",
-                "confidence": "exact",
+                "confidence": "strong",
                 "score": 60,
                 "role": "risk"
               }
@@ -14079,9 +14085,9 @@
           },
           "signals": [
             {
-              "id": "E1",
+              "id": "webdriver_detected",
               "category": "environment",
-              "confidence": "exact",
+              "confidence": "strong",
               "score": 60,
               "role": "risk"
             }
@@ -14154,9 +14160,9 @@
                 },
                 "signals": [
                   {
-                    "id": "E1",
+                    "id": "webdriver_detected",
                     "category": "environment",
-                    "confidence": "exact",
+                    "confidence": "strong",
                     "score": 60,
                     "role": "risk"
                   }
@@ -14231,9 +14237,9 @@
               },
               "signals": [
                 {
-                  "id": "E1",
+                  "id": "webdriver_detected",
                   "category": "environment",
-                  "confidence": "exact",
+                  "confidence": "strong",
                   "score": 60,
                   "role": "risk"
                 }
@@ -14303,9 +14309,9 @@
             },
             "signals": [
               {
-                "id": "E1",
+                "id": "webdriver_detected",
                 "category": "environment",
-                "confidence": "exact",
+                "confidence": "strong",
                 "score": 60,
                 "role": "risk"
               }
@@ -14692,7 +14698,6 @@
                 "sessions:update",
                 "fingerprints:list",
                 "fingerprints:read",
-                "organizations:create",
                 "organizations:read",
                 "organizations:update",
                 "api_keys:read",
@@ -16156,9 +16161,9 @@
                   },
                   "signals": [
                     {
-                      "id": "E1",
+                      "id": "webdriver_detected",
                       "category": "environment",
-                      "confidence": "exact",
+                      "confidence": "strong",
                       "score": 60,
                       "role": "risk"
                     }
@@ -16233,9 +16238,9 @@
               },
               "signals": [
                 {
-                  "id": "E1",
+                  "id": "webdriver_detected",
                   "category": "environment",
-                  "confidence": "exact",
+                  "confidence": "strong",
                   "score": 60,
                   "role": "risk"
                 }
@@ -16305,9 +16310,9 @@
             },
             "signals": [
               {
-                "id": "E1",
+                "id": "webdriver_detected",
                 "category": "environment",
-                "confidence": "exact",
+                "confidence": "strong",
                 "score": 60,
                 "role": "risk"
               }
