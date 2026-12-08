@@ -13930,7 +13930,6 @@
               "additionalProperties": false,
               "required": [
                 "id",
-                "signal",
                 "category",
                 "confidence",
                 "score",
@@ -13944,7 +13943,7 @@
                 },
                 "signal": {
                   "type": "string",
-                  "description": "The signal's public name, the same value as `signal` in the session detail's `signals_fired`.",
+                  "description": "The signal's public name, the same value as `signal` in the session detail's `signals_fired`. Absent on events created before this field was added.",
                   "example": "webdriver_detected"
                 },
                 "category": {
