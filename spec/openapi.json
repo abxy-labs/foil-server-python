@@ -11469,7 +11469,7 @@
           "text_integrity_ok": {
             "type": "boolean",
             "deprecated": true,
-            "description": "Deprecated. Always `null`; ignore it."
+            "description": "Deprecated. No longer returned."
           },
           "application_debuggable": {
             "type": "boolean",
@@ -13946,13 +13946,7 @@
                 "confidence": {
                   "type": "string",
                   "example": "strong",
-                  "enum": [
-                    "definitive",
-                    "strong",
-                    "behavioral",
-                    "weak"
-                  ],
-                  "description": "The strength of the evidence: `definitive`, `strong`, `behavioral`, or `weak`."
+                  "description": "The strength of the evidence, such as `definitive`, `strong`, `behavioral`, or `weak`."
                 },
                 "score": {
                   "type": "integer",
