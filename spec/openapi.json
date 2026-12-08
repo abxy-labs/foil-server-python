@@ -5193,6 +5193,7 @@
                 "sessions:update",
                 "fingerprints:list",
                 "fingerprints:read",
+                "organizations:create",
                 "organizations:read",
                 "organizations:update",
                 "api_keys:read",
@@ -5916,6 +5917,7 @@
                     "sessions:update",
                     "fingerprints:list",
                     "fingerprints:read",
+                    "organizations:create",
                     "organizations:read",
                     "organizations:update",
                     "api_keys:read",
@@ -13928,6 +13930,7 @@
               "additionalProperties": false,
               "required": [
                 "id",
+                "signal",
                 "category",
                 "confidence",
                 "score",
@@ -13935,6 +13938,11 @@
               ],
               "properties": {
                 "id": {
+                  "type": "string",
+                  "deprecated": true,
+                  "description": "Deprecated. An internal identifier kept for compatibility. Use `signal`."
+                },
+                "signal": {
                   "type": "string",
                   "description": "The signal's public name, the same value as `signal` in the session detail's `signals_fired`.",
                   "example": "webdriver_detected"
@@ -13962,7 +13970,8 @@
                 }
               },
               "example": {
-                "id": "webdriver_detected",
+                "id": "E1",
+                "signal": "webdriver_detected",
                 "category": "environment",
                 "confidence": "strong",
                 "score": 60,
@@ -13971,7 +13980,8 @@
             },
             "example": [
               {
-                "id": "webdriver_detected",
+                "id": "E1",
+                "signal": "webdriver_detected",
                 "category": "environment",
                 "confidence": "strong",
                 "score": 60,
@@ -14079,7 +14089,8 @@
           },
           "signals": [
             {
-              "id": "webdriver_detected",
+              "id": "E1",
+              "signal": "webdriver_detected",
               "category": "environment",
               "confidence": "strong",
               "score": 60,
@@ -14154,7 +14165,8 @@
                 },
                 "signals": [
                   {
-                    "id": "webdriver_detected",
+                    "id": "E1",
+                    "signal": "webdriver_detected",
                     "category": "environment",
                     "confidence": "strong",
                     "score": 60,
@@ -14231,7 +14243,8 @@
               },
               "signals": [
                 {
-                  "id": "webdriver_detected",
+                  "id": "E1",
+                  "signal": "webdriver_detected",
                   "category": "environment",
                   "confidence": "strong",
                   "score": 60,
@@ -14303,7 +14316,8 @@
             },
             "signals": [
               {
-                "id": "webdriver_detected",
+                "id": "E1",
+                "signal": "webdriver_detected",
                 "category": "environment",
                 "confidence": "strong",
                 "score": 60,
@@ -14692,6 +14706,7 @@
                 "sessions:update",
                 "fingerprints:list",
                 "fingerprints:read",
+                "organizations:create",
                 "organizations:read",
                 "organizations:update",
                 "api_keys:read",
@@ -16155,7 +16170,8 @@
                   },
                   "signals": [
                     {
-                      "id": "webdriver_detected",
+                      "id": "E1",
+                      "signal": "webdriver_detected",
                       "category": "environment",
                       "confidence": "strong",
                       "score": 60,
@@ -16232,7 +16248,8 @@
               },
               "signals": [
                 {
-                  "id": "webdriver_detected",
+                  "id": "E1",
+                  "signal": "webdriver_detected",
                   "category": "environment",
                   "confidence": "strong",
                   "score": 60,
@@ -16304,7 +16321,8 @@
             },
             "signals": [
               {
-                "id": "webdriver_detected",
+                "id": "E1",
+                "signal": "webdriver_detected",
                 "category": "environment",
                 "confidence": "strong",
                 "score": 60,
