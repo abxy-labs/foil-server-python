@@ -1,0 +1,15 @@
+{
+  "error": {
+    "code": "rate_limit.exceeded",
+    "message": "Too many concurrent evaluate requests are already active for this session. Annotations in this request were not saved; wait for the Retry-After delay before retrying.",
+    "status": 429,
+    "retryable": true,
+    "request_id": "req_0123456789abcdef0123456789abcdef",
+    "docs_url": "https://usefoil.com/docs/api-reference/sessions",
+    "details": {
+      "next_action": "retry",
+      "request_accepted": false,
+      "limit_scope": "session_limit"
+    }
+  }
+}

@@ -2,24 +2,34 @@ from __future__ import annotations
 
 import os
 from typing import Any, Iterator
+from urllib.parse import quote
 
 import httpx
 
 from .errors import FoilApiError, FoilConfigurationError
 from .types import (
+    AnomalyReason,
+    AnomalyScore,
+    AnomalySide,
     ApiKey,
     Attribution,
+    AutomationScore,
     Decision,
     DecisionManipulation,
+    DeviceCluster,
     Event,
     EventSubject,
     IssuedApiKey,
     ListResult,
     RequestContext,
     ScoreBreakdown,
-    SessionDetail,
+    Session,
     SessionDecision,
+    SessionDetail,
+    SessionDetailDecision,
     SessionDetailRequest,
+    SessionEmbed,
+    SessionEvaluation,
     SessionSummary,
     Organization,
     VerifiedFoilSignal,
@@ -42,6 +52,8 @@ from .types import (
 
 DEFAULT_BASE_URL = "https://api.usefoil.com"
 DEFAULT_TIMEOUT = 30.0
+DEFAULT_EVALUATE_TIMEOUT_MS = 5000
+EVALUATE_TIMEOUT_HEADROOM_MS = 5000
 SDK_CLIENT_HEADER = "foil-server-python/0.1.0"
 
 
@@ -100,8 +112,8 @@ def _parse_session_detail_request(data: dict[str, Any]) -> SessionDetailRequest:
     )
 
 
-def _parse_session_decision(data: dict[str, Any]) -> SessionDecision:
-    return SessionDecision(
+def _parse_session_detail_decision(data: dict[str, Any]) -> SessionDetailDecision:
+    return SessionDetailDecision(
         event_id=str(data["event_id"]),
         automation_status=str(data["automation_status"]),
         risk_score=int(data["risk_score"]),
@@ -110,6 +122,123 @@ def _parse_session_decision(data: dict[str, Any]) -> SessionDecision:
         else None,
         decision_status=str(data["decision_status"]),
         evaluated_at=str(data["evaluated_at"]),
+    )
+
+
+def _optional_str(value: Any) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+def _optional_dict(value: Any) -> dict[str, Any] | None:
+    return dict(value) if isinstance(value, dict) else None
+
+
+def _parse_anomaly_side(data: dict[str, Any]) -> AnomalySide:
+    reasons_raw = data.get("reasons")
+    return AnomalySide(
+        level=str(data["level"]),
+        score=int(data["score"]),
+        reasons=[
+            AnomalyReason(key=str(item["key"]), label=str(item["label"]))
+            for item in (reasons_raw if isinstance(reasons_raw, list) else [])
+            if isinstance(item, dict)
+        ],
+    )
+
+
+def _parse_session_decision(data: dict[str, Any]) -> SessionDecision:
+    automation_raw = dict(data["automation"])
+    anomaly_raw = dict(data["anomaly"])
+    return SessionDecision(
+        event_id=str(data["event_id"]),
+        phase=_optional_str(data.get("phase")),
+        is_provisional=bool(data["is_provisional"]),
+        automation=AutomationScore(
+            verdict=str(automation_raw["verdict"]),
+            score=int(automation_raw["score"]),
+        ),
+        anomaly=AnomalyScore(
+            level=str(anomaly_raw["level"]),
+            score=int(anomaly_raw["score"]),
+            device=_parse_anomaly_side(dict(anomaly_raw["device"])),
+            network=_parse_anomaly_side(dict(anomaly_raw["network"])),
+        ),
+        evaluated_at=str(data["evaluated_at"]),
+    )
+
+
+def _parse_device_cluster(data: dict[str, Any]) -> DeviceCluster:
+    return DeviceCluster(
+        object=str(data["object"]),
+        id=str(data["id"]),
+        confidence=int(data["confidence"]),
+        matched_by=_optional_str(data.get("matched_by")),
+    )
+
+
+def _parse_session_embed(data: dict[str, Any]) -> SessionEmbed:
+    return SessionEmbed(
+        frame_depth=int(data["frame_depth"]),
+        frame_type=str(data["frame_type"]),
+        cross_origin_parent=bool(data["cross_origin_parent"]),
+        sandbox_flags=_optional_str(data.get("sandbox_flags")),
+        frame_element_accessible=bool(data["frame_element_accessible"]),
+        host_env=str(data["host_env"]),
+        host_app_hint=_optional_str(data.get("host_app_hint")),
+        ancestor_origin=_optional_str(data.get("ancestor_origin")),
+    )
+
+
+def _parse_session(data: dict[str, Any]) -> Session:
+    device_cluster = data.get("device_cluster")
+    decision = data.get("decision")
+    request = data.get("request")
+    embed = data.get("embed")
+    return Session(
+        session_id=str(data["session_id"]),
+        created_at=_optional_str(data.get("created_at")),
+        client_user_id=_optional_str(data.get("client_user_id")),
+        client_application_id=_optional_str(data.get("client_application_id")),
+        client_session_id=_optional_str(data.get("client_session_id")),
+        visitor_fingerprint=_optional_dict(data.get("visitor_fingerprint")),
+        device_cluster=_parse_device_cluster(dict(device_cluster)) if isinstance(device_cluster, dict) else None,
+        decision=_parse_session_decision(dict(decision)) if isinstance(decision, dict) else None,
+        attribution=_optional_dict(data.get("attribution")),
+        web_bot_auth=_optional_dict(data.get("web_bot_auth")),
+        highlights=[dict(item) for item in data.get("highlights") or [] if isinstance(item, dict)],
+        runtime_integrity=_optional_dict(data.get("runtime_integrity")),
+        network=_optional_dict(data.get("network")),
+        connection_fingerprint=_optional_dict(data.get("connection_fingerprint")),
+        request=_parse_session_detail_request(dict(request)) if isinstance(request, dict) else None,
+        browser=_optional_dict(data.get("browser")),
+        device=_optional_dict(data.get("device")),
+        embed=_parse_session_embed(dict(embed)) if isinstance(embed, dict) else None,
+        signals_fired=[dict(item) for item in data.get("signals_fired") or [] if isinstance(item, dict)],
+    )
+
+
+def _parse_session_evaluation(data: dict[str, Any]) -> SessionEvaluation:
+    session = _parse_session(data)
+    return SessionEvaluation(**session.__dict__, status=str(data["status"]))
+
+
+def _evaluate_timeout(configured: httpx.Timeout, timeout_ms: int | None) -> httpx.Timeout:
+    """Return a per-request timeout that outlasts the server's long-poll.
+
+    Each phase gets the larger of the configured value and the wait plus headroom.
+    A phase with no timeout (``None``) already outlasts any wait and stays ``None``.
+    """
+    wait_ms = timeout_ms if timeout_ms is not None else DEFAULT_EVALUATE_TIMEOUT_MS
+    minimum = (wait_ms + EVALUATE_TIMEOUT_HEADROOM_MS) / 1000
+
+    def extend(value: float | None) -> float | None:
+        return None if value is None else max(value, minimum)
+
+    return httpx.Timeout(
+        connect=extend(configured.connect),
+        read=extend(configured.read),
+        write=extend(configured.write),
+        pool=extend(configured.pool),
     )
 
 
@@ -159,7 +288,7 @@ def _parse_session_detail(data: dict[str, Any]) -> SessionDetail:
         client_session_id=data.get("client_session_id")
         if isinstance(data.get("client_session_id"), str) or data.get("client_session_id") is None
         else None,
-        decision=_parse_session_decision(dict(data["decision"])),
+        decision=_parse_session_detail_decision(dict(data["decision"])),
         highlights=[dict(item) for item in data.get("highlights", []) if isinstance(item, dict)],
         attribution=dict(data.get("attribution")) if isinstance(data.get("attribution"), dict) else None,
         web_bot_auth=dict(data.get("web_bot_auth")) if isinstance(data.get("web_bot_auth"), dict) else None,
@@ -183,7 +312,7 @@ def _parse_session_detail(data: dict[str, Any]) -> SessionDetail:
         connection_fingerprint=dict(data.get("connection_fingerprint", {}))
         if isinstance(data.get("connection_fingerprint"), dict)
         else {},
-        previous_decisions=[_parse_session_decision(dict(item)) for item in data.get("previous_decisions", [])],
+        previous_decisions=[_parse_session_detail_decision(dict(item)) for item in data.get("previous_decisions", [])],
         request=_parse_session_detail_request(dict(data["request"])),
         browser=dict(data.get("browser", {})) if isinstance(data.get("browser"), dict) else {},
         device=dict(data.get("device", {})) if isinstance(data.get("device"), dict) else {},
@@ -430,6 +559,39 @@ class SessionsAPI(_BaseAPI):
     def get(self, session_id: str) -> SessionDetail:
         response = self._client._request_json("GET", f"/v1/sessions/{session_id}")
         return _parse_session_detail(dict(response["data"]))
+
+    def evaluate(
+        self,
+        session_id: str,
+        *,
+        wait_for: str | None = None,
+        timeout_ms: int | None = None,
+        client_user_id: str | None = None,
+        client_application_id: str | None = None,
+        client_session_id: str | None = None,
+    ) -> SessionEvaluation:
+        """Return the session with its decision, waiting up to ``timeout_ms`` for it.
+
+        Only the options you pass are sent. Client identifiers passed here are saved
+        before the wait starts; clear them with the ``clear_client_*`` methods. The
+        HTTP timeout for this call is raised so it outlasts the server's wait. The call
+        is not retried automatically.
+        """
+        response = self._client._request_json(
+            "POST",
+            f"/v1/sessions/{quote(session_id, safe='')}/evaluate",
+            body=_compact_query(
+                {
+                    "wait_for": wait_for,
+                    "timeout_ms": timeout_ms,
+                    "client_user_id": client_user_id,
+                    "client_application_id": client_application_id,
+                    "client_session_id": client_session_id,
+                }
+            ),
+            timeout=_evaluate_timeout(self._client._client.timeout, timeout_ms),
+        )
+        return _parse_session_evaluation(dict(response["data"]))
 
     def attach_client_user(self, session_id: str, client_user_id: str) -> SessionDetail:
         response = self._client._request_json(
@@ -782,13 +944,21 @@ class Foil:
         query: dict[str, Any] | None = None,
         body: dict[str, Any] | None = None,
         expect_content: bool = True,
+        timeout: httpx.Timeout | Any = httpx.USE_CLIENT_DEFAULT,
     ) -> dict[str, Any]:
         if not self._secret_key:
             raise FoilConfigurationError(
                 "Missing Foil secret key. Pass secret_key explicitly or set FOIL_SECRET_KEY."
             )
         headers = {"Authorization": f"Bearer {self._secret_key}"}
-        response = self._client.request(method, path, params=query, json=body, headers=headers)
+        response = self._client.request(
+            method,
+            path,
+            params=query,
+            json=body,
+            headers=headers,
+            timeout=timeout,
+        )
         request_id = response.headers.get("x-request-id")
 
         if response.status_code >= 400:

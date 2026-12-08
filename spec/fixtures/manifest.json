@@ -43,6 +43,24 @@
       "status": "200"
     },
     {
+      "file": "api/sessions/evaluate-ready.json",
+      "path": "/v1/sessions/{sessionId}/evaluate",
+      "method": "post",
+      "status": "200"
+    },
+    {
+      "file": "api/sessions/evaluate-pending.json",
+      "path": "/v1/sessions/{sessionId}/evaluate",
+      "method": "post",
+      "status": "200"
+    },
+    {
+      "file": "errors/rate-limited.json",
+      "path": "/v1/sessions/{sessionId}/evaluate",
+      "method": "post",
+      "status": "429"
+    },
+    {
       "file": "api/fingerprints/list.json",
       "path": "/v1/fingerprints",
       "method": "get",

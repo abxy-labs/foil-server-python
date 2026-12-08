@@ -48,6 +48,27 @@ client.sessions.attach_client_session("sid_123", "sess_123")
 client.sessions.clear_client_session("sid_123")
 ```
 
+### Evaluate a session
+
+Call `evaluate` from your server after your page or app sends you the Foil session ID. Foil waits up to `timeout_ms` milliseconds (default 5000, maximum 15000) for the result you ask for with `wait_for`: `"verdict"` (the default) waits for the decision, and `"fingerprint"` returns once the visitor fingerprint is known. You can save your own identifiers in the same call.
+
+```python
+evaluation = client.sessions.evaluate(
+    "sid_123",
+    wait_for="verdict",
+    timeout_ms=5000,
+    client_user_id="user_123",
+)
+
+if evaluation.status == "pending":
+    evaluation = client.sessions.evaluate("sid_123")
+
+if evaluation.decision is not None:
+    print(evaluation.decision.automation.verdict, evaluation.decision.anomaly.level)
+```
+
+When `status == "pending"`, the wait ended before the result was ready and `decision` can be `None`. Call `evaluate` again to keep waiting. For this call the client raises the HTTP timeout to `timeout_ms` plus five seconds when that is longer than your configured `timeout`, so the request outlasts the wait. The call is not retried automatically.
+
 ### Sealed token verification
 
 ```python

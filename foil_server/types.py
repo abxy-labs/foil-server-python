@@ -57,13 +57,120 @@ class SessionDetailRequest:
 
 
 @dataclass(frozen=True)
-class SessionDecision:
+class SessionDetailDecision:
     event_id: str
     automation_status: str
     risk_score: int
     evaluation_phase: str | None
     decision_status: str
     evaluated_at: str
+
+
+@dataclass(frozen=True)
+class AutomationScore:
+    """Whether a person or automation drove the session."""
+
+    verdict: str
+    """``"bot"``, ``"human"`` or ``"inconclusive"``."""
+    score: int
+    """How strongly the evidence points to automation, from 0 to 100."""
+
+
+@dataclass(frozen=True)
+class AnomalyReason:
+    key: str
+    label: str
+
+
+@dataclass(frozen=True)
+class AnomalySide:
+    level: str
+    """``"clean"``, ``"notice"``, ``"elevated"`` or ``"high_risk"``."""
+    score: int
+    reasons: list[AnomalyReason]
+
+
+@dataclass(frozen=True)
+class AnomalyScore:
+    """How unusual the device and network look, whoever drove the session."""
+
+    level: str
+    """``"clean"``, ``"notice"``, ``"elevated"`` or ``"high_risk"``."""
+    score: int
+    device: AnomalySide
+    network: AnomalySide
+
+
+@dataclass(frozen=True)
+class SessionDecision:
+    event_id: str
+    phase: str | None
+    """``"snapshot"``, ``"behavioral"`` or ``None``."""
+    is_provisional: bool
+    automation: AutomationScore
+    anomaly: AnomalyScore
+    evaluated_at: str
+
+
+@dataclass(frozen=True)
+class DeviceCluster:
+    """The physical device Foil links this session to, across browsers and visitor fingerprints."""
+
+    object: str
+    id: str
+    confidence: int
+    matched_by: str | None
+    """``"visitor_membership"``, ``"fingerprint"``, ``"new"`` or ``None``."""
+
+
+@dataclass(frozen=True)
+class SessionEmbed:
+    """Where the page that ran the Foil agent was embedded."""
+
+    frame_depth: int
+    frame_type: str
+    """``"top"``, ``"iframe"`` or ``"nested-iframe"``."""
+    cross_origin_parent: bool
+    sandbox_flags: str | None
+    frame_element_accessible: bool
+    host_env: str
+    """For example ``"browser"``, ``"android-webview"``, ``"ios-webview"``, ``"electron"`` or ``"unknown"``."""
+    host_app_hint: str | None
+    ancestor_origin: str | None
+
+
+@dataclass(frozen=True)
+class Session:
+    """A Foil session with its automation and anomaly decision.
+
+    Fields that need a decision are ``None``, or empty lists, until the session has one.
+    """
+
+    session_id: str
+    created_at: str | None
+    client_user_id: str | None
+    client_application_id: str | None
+    client_session_id: str | None
+    visitor_fingerprint: dict[str, Any] | None
+    device_cluster: DeviceCluster | None
+    decision: SessionDecision | None
+    attribution: dict[str, Any] | None
+    web_bot_auth: dict[str, Any] | None
+    highlights: list[dict[str, Any]]
+    runtime_integrity: dict[str, Any] | None
+    network: dict[str, Any] | None
+    connection_fingerprint: dict[str, Any] | None
+    request: SessionDetailRequest | None
+    browser: dict[str, Any] | None
+    device: dict[str, Any] | None
+    embed: SessionEmbed | None
+    signals_fired: list[dict[str, Any]]
+
+
+@dataclass(frozen=True)
+class SessionEvaluation(Session):
+    status: str
+    """``"ready"`` when the result you waited for is in the response, ``"pending"`` when the wait ended first."""
 
 
 @dataclass(frozen=True)
@@ -86,7 +193,7 @@ class SessionDetail:
     client_user_id: str | None
     client_application_id: str | None
     client_session_id: str | None
-    decision: SessionDecision
+    decision: SessionDetailDecision
     highlights: list[dict[str, Any]]
     attribution: dict[str, Any] | None
     web_bot_auth: dict[str, Any] | None
@@ -100,7 +207,7 @@ class SessionDetail:
     install_id: str | None
     visitor_fingerprint: dict[str, Any] | None
     connection_fingerprint: dict[str, Any]
-    previous_decisions: list[SessionDecision]
+    previous_decisions: list[SessionDetailDecision]
     request: SessionDetailRequest
     browser: dict[str, Any]
     device: dict[str, Any]
