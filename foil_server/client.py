@@ -2,24 +2,36 @@ from __future__ import annotations
 
 import os
 from typing import Any, Iterator
+from urllib.parse import quote
 
 import httpx
 
 from .errors import FoilApiError, FoilConfigurationError
 from .types import (
+    AnomalyReason,
+    AnomalyScore,
+    AnomalySide,
     ApiKey,
     Attribution,
+    AutomationScore,
     Decision,
     DecisionManipulation,
+    DeviceCluster,
     Event,
     EventSubject,
+    Feedback,
+    FeedbackBatch,
     IssuedApiKey,
     ListResult,
     RequestContext,
     ScoreBreakdown,
+    Session,
+    SessionEvaluationDecision,
     SessionDetail,
     SessionDecision,
     SessionDetailRequest,
+    SessionEmbed,
+    SessionEvaluation,
     SessionSummary,
     Organization,
     VerifiedFoilSignal,
@@ -42,7 +54,19 @@ from .types import (
 
 DEFAULT_BASE_URL = "https://api.usefoil.com"
 DEFAULT_TIMEOUT = 30.0
+DEFAULT_EVALUATE_TIMEOUT_MS = 5000
+EVALUATE_TIMEOUT_HEADROOM_MS = 10_000
 SDK_CLIENT_HEADER = "foil-server-python/0.1.0"
+
+
+def _parse_retry_after(value: str | None) -> int | None:
+    """Return a ``Retry-After`` header in whole seconds, or ``None`` unless it is a non-negative integer."""
+    if value is None:
+        return None
+    value = value.strip()
+    if not value.isascii() or not value.isdigit():
+        return None
+    return int(value)
 
 
 def _compact_query(query: dict[str, Any]) -> dict[str, Any]:
@@ -73,6 +97,8 @@ def _parse_decision(data: dict[str, Any]) -> Decision:
         if isinstance(data.get("evaluation_duration_ms"), int)
         else None,
         evaluated_at=str(data["evaluated_at"]),
+        automation=_parse_automation_score(data.get("automation")),
+        anomaly=_parse_anomaly_score(data.get("anomaly")),
     )
 
 
@@ -100,7 +126,7 @@ def _parse_session_detail_request(data: dict[str, Any]) -> SessionDetailRequest:
     )
 
 
-def _parse_session_decision(data: dict[str, Any]) -> SessionDecision:
+def _parse_session_detail_decision(data: dict[str, Any]) -> SessionDecision:
     return SessionDecision(
         event_id=str(data["event_id"]),
         automation_status=str(data["automation_status"]),
@@ -110,6 +136,130 @@ def _parse_session_decision(data: dict[str, Any]) -> SessionDecision:
         else None,
         decision_status=str(data["decision_status"]),
         evaluated_at=str(data["evaluated_at"]),
+        automation=_parse_automation_score(data.get("automation")),
+        anomaly=_parse_anomaly_score(data.get("anomaly")),
+    )
+
+
+def _optional_str(value: Any) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+def _optional_dict(value: Any) -> dict[str, Any] | None:
+    return dict(value) if isinstance(value, dict) else None
+
+
+def _parse_anomaly_side(data: dict[str, Any]) -> AnomalySide:
+    reasons_raw = data.get("reasons")
+    return AnomalySide(
+        level=str(data["level"]),
+        score=int(data["score"]),
+        reasons=[
+            AnomalyReason(key=str(item["key"]), label=str(item["label"]))
+            for item in (reasons_raw if isinstance(reasons_raw, list) else [])
+            if isinstance(item, dict)
+        ],
+    )
+
+
+def _build_automation_score(data: dict[str, Any]) -> AutomationScore:
+    return AutomationScore(verdict=str(data["verdict"]), score=int(data["score"]))
+
+
+def _build_anomaly_score(data: dict[str, Any]) -> AnomalyScore:
+    return AnomalyScore(
+        level=str(data["level"]),
+        score=int(data["score"]),
+        device=_parse_anomaly_side(dict(data["device"])),
+        network=_parse_anomaly_side(dict(data["network"])),
+    )
+
+
+def _parse_automation_score(value: Any) -> AutomationScore | None:
+    """Parse an optional automation score. A missing key and ``null`` both give ``None``."""
+    return _build_automation_score(value) if isinstance(value, dict) else None
+
+
+def _parse_anomaly_score(value: Any) -> AnomalyScore | None:
+    """Parse an optional anomaly score. A missing key and ``null`` both give ``None``."""
+    return _build_anomaly_score(value) if isinstance(value, dict) else None
+
+
+def _parse_session_decision(data: dict[str, Any]) -> SessionEvaluationDecision:
+    return SessionEvaluationDecision(
+        event_id=str(data["event_id"]),
+        phase=_optional_str(data.get("phase")),
+        is_provisional=bool(data["is_provisional"]),
+        automation=_build_automation_score(dict(data["automation"])),
+        anomaly=_build_anomaly_score(dict(data["anomaly"])),
+        evaluated_at=str(data["evaluated_at"]),
+    )
+
+
+def _parse_device_cluster(data: dict[str, Any]) -> DeviceCluster:
+    return DeviceCluster(
+        object=str(data["object"]),
+        id=str(data["id"]),
+        confidence=int(data["confidence"]),
+        matched_by=_optional_str(data.get("matched_by")),
+    )
+
+
+def _parse_session_embed(data: dict[str, Any]) -> SessionEmbed:
+    return SessionEmbed(
+        frame_depth=int(data["frame_depth"]),
+        frame_type=str(data["frame_type"]),
+        cross_origin_parent=bool(data["cross_origin_parent"]),
+        sandbox_flags=_optional_str(data.get("sandbox_flags")),
+        frame_element_accessible=bool(data["frame_element_accessible"]),
+        host_env=str(data["host_env"]),
+        host_app_hint=_optional_str(data.get("host_app_hint")),
+        ancestor_origin=_optional_str(data.get("ancestor_origin")),
+    )
+
+
+def _parse_session(data: dict[str, Any]) -> Session:
+    device_cluster = data.get("device_cluster")
+    decision = data.get("decision")
+    request = data.get("request")
+    embed = data.get("embed")
+    return Session(
+        session_id=str(data["session_id"]),
+        created_at=_optional_str(data.get("created_at")),
+        client_user_id=_optional_str(data.get("client_user_id")),
+        client_application_id=_optional_str(data.get("client_application_id")),
+        client_session_id=_optional_str(data.get("client_session_id")),
+        visitor_fingerprint=_optional_dict(data.get("visitor_fingerprint")),
+        device_cluster=_parse_device_cluster(dict(device_cluster)) if isinstance(device_cluster, dict) else None,
+        decision=_parse_session_decision(dict(decision)) if isinstance(decision, dict) else None,
+        attribution=_optional_dict(data.get("attribution")),
+        web_bot_auth=_optional_dict(data.get("web_bot_auth")),
+        highlights=[dict(item) for item in data.get("highlights") or [] if isinstance(item, dict)],
+        runtime_integrity=_optional_dict(data.get("runtime_integrity")),
+        network=_optional_dict(data.get("network")),
+        connection_fingerprint=_optional_dict(data.get("connection_fingerprint")),
+        request=_parse_session_detail_request(dict(request)) if isinstance(request, dict) else None,
+        browser=_optional_dict(data.get("browser")),
+        device=_optional_dict(data.get("device")),
+        embed=_parse_session_embed(dict(embed)) if isinstance(embed, dict) else None,
+        signals_fired=[dict(item) for item in data.get("signals_fired") or [] if isinstance(item, dict)],
+    )
+
+
+def _parse_session_evaluation(data: dict[str, Any]) -> SessionEvaluation:
+    session = _parse_session(data)
+    return SessionEvaluation(**session.__dict__, status=str(data["status"]))
+
+
+def _evaluate_timeout(configured: httpx.Timeout, timeout_ms: int | None) -> httpx.Timeout:
+    """Extend only the response read timeout, preserving unbounded reads."""
+    wait_ms = timeout_ms if timeout_ms is not None else DEFAULT_EVALUATE_TIMEOUT_MS
+    minimum = (wait_ms + EVALUATE_TIMEOUT_HEADROOM_MS) / 1000
+    return httpx.Timeout(
+        connect=configured.connect,
+        read=None if configured.read is None else max(configured.read, minimum),
+        write=configured.write,
+        pool=configured.pool,
     )
 
 
@@ -159,7 +309,7 @@ def _parse_session_detail(data: dict[str, Any]) -> SessionDetail:
         client_session_id=data.get("client_session_id")
         if isinstance(data.get("client_session_id"), str) or data.get("client_session_id") is None
         else None,
-        decision=_parse_session_decision(dict(data["decision"])),
+        decision=_parse_session_detail_decision(dict(data["decision"])),
         highlights=[dict(item) for item in data.get("highlights", []) if isinstance(item, dict)],
         attribution=dict(data.get("attribution")) if isinstance(data.get("attribution"), dict) else None,
         web_bot_auth=dict(data.get("web_bot_auth")) if isinstance(data.get("web_bot_auth"), dict) else None,
@@ -183,7 +333,7 @@ def _parse_session_detail(data: dict[str, Any]) -> SessionDetail:
         connection_fingerprint=dict(data.get("connection_fingerprint", {}))
         if isinstance(data.get("connection_fingerprint"), dict)
         else {},
-        previous_decisions=[_parse_session_decision(dict(item)) for item in data.get("previous_decisions", [])],
+        previous_decisions=[_parse_session_detail_decision(dict(item)) for item in data.get("previous_decisions", [])],
         request=_parse_session_detail_request(dict(data["request"])),
         browser=dict(data.get("browser", {})) if isinstance(data.get("browser"), dict) else {},
         device=dict(data.get("device", {})) if isinstance(data.get("device"), dict) else {},
@@ -395,6 +545,133 @@ class _BaseAPI:
         self._client = client
 
 
+def _parse_feedback(data: dict[str, Any]) -> Feedback:
+    return Feedback(
+        id=data["id"],
+        object=data["object"],
+        target=data["target"],
+        batch_id=data["batch_id"],
+        channel=data["channel"],
+        created_at=data["created_at"],
+        retracted_at=data["retracted_at"],
+        label=data.get("label"),
+        detection_feedback=data.get("detection_feedback"),
+        confidence=data.get("confidence"),
+        source=data.get("source"),
+        external_id=data.get("external_id"),
+        note=data.get("note"),
+    )
+
+
+def _parse_feedback_batch(data: dict[str, Any]) -> FeedbackBatch:
+    return FeedbackBatch(
+        id=data["id"],
+        object=data["object"],
+        title=data["title"],
+        note=data["note"],
+        external_id=data["external_id"],
+        channel=data["channel"],
+        item_count=data["item_count"],
+        active_item_count=data["active_item_count"],
+        created_at=data["created_at"],
+        retracted_at=data["retracted_at"],
+    )
+
+
+class FeedbackBatchAPI(_BaseAPI):
+    def create(self, body: dict[str, Any]) -> FeedbackBatch:
+        response = self._client._request_json("POST", "/v1/feedback/batches", body=body)
+        return _parse_feedback_batch(response["data"])
+
+    def get(self, batch_id: str) -> FeedbackBatch:
+        response = self._client._request_json("GET", f"/v1/feedback/batches/{quote(batch_id, safe='')}")
+        return _parse_feedback_batch(response["data"])
+
+    def retract(self, batch_id: str) -> FeedbackBatch:
+        response = self._client._request_json("DELETE", f"/v1/feedback/batches/{quote(batch_id, safe='')}")
+        return _parse_feedback_batch(response["data"])
+
+    def append(self, batch_id: str, body: dict[str, Any]) -> FeedbackBatch:
+        response = self._client._request_json("POST", f"/v1/feedback/batches/{quote(batch_id, safe='')}/items", body=body)
+        return _parse_feedback_batch(response["data"])
+
+    def list(
+        self,
+        *,
+        include_retracted: bool | None = None,
+        since: str | None = None,
+        until: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> ListResult[FeedbackBatch]:
+        query = _compact_query({
+            "include_retracted": include_retracted,
+            "since": since,
+            "until": until,
+            "limit": limit,
+            "cursor": cursor,
+        })
+        response = self._client._request_json("GET", "/v1/feedback/batches", query=query)
+        return _normalize_list(
+            [_parse_feedback_batch(row) for row in response["data"]], response["pagination"]
+        )
+
+
+class FeedbackAPI(_BaseAPI):
+    def __init__(self, client: "Foil") -> None:
+        super().__init__(client)
+        self.batches = FeedbackBatchAPI(client)
+
+    def create(self, body: dict[str, Any]) -> Feedback:
+        response = self._client._request_json("POST", "/v1/feedback", body=body)
+        return _parse_feedback(response["data"])
+
+    def get(self, feedback_id: str) -> Feedback:
+        response = self._client._request_json("GET", f"/v1/feedback/{quote(feedback_id, safe='')}")
+        return _parse_feedback(response["data"])
+
+    def retract(self, feedback_id: str) -> Feedback:
+        response = self._client._request_json("DELETE", f"/v1/feedback/{quote(feedback_id, safe='')}")
+        return _parse_feedback(response["data"])
+
+    def list(
+        self,
+        *,
+        session_id: str | None = None,
+        client_session_id: str | None = None,
+        client_user_id: str | None = None,
+        visitor_id: str | None = None,
+        batch_id: str | None = None,
+        label: str | None = None,
+        area: str | None = None,
+        assessment: str | None = None,
+        include_retracted: bool | None = None,
+        since: str | None = None,
+        until: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> ListResult[Feedback]:
+        query = _compact_query({
+            "session_id": session_id,
+            "client_session_id": client_session_id,
+            "client_user_id": client_user_id,
+            "visitor_id": visitor_id,
+            "batch_id": batch_id,
+            "label": label,
+            "area": area,
+            "assessment": assessment,
+            "include_retracted": include_retracted,
+            "since": since,
+            "until": until,
+            "limit": limit,
+            "cursor": cursor,
+        })
+        response = self._client._request_json("GET", "/v1/feedback", query=query)
+        return _normalize_list(
+            [_parse_feedback(row) for row in response["data"]], response["pagination"]
+        )
+
+
 class SessionsAPI(_BaseAPI):
     def list(
         self,
@@ -430,6 +707,39 @@ class SessionsAPI(_BaseAPI):
     def get(self, session_id: str) -> SessionDetail:
         response = self._client._request_json("GET", f"/v1/sessions/{session_id}")
         return _parse_session_detail(dict(response["data"]))
+
+    def evaluate(
+        self,
+        session_id: str,
+        *,
+        wait_for: str | None = None,
+        timeout_ms: int | None = None,
+        client_user_id: str | None = None,
+        client_application_id: str | None = None,
+        client_session_id: str | None = None,
+    ) -> SessionEvaluation:
+        """Return the session with its decision, waiting up to ``timeout_ms`` for it.
+
+        Only the options you pass are sent. Client identifiers passed here are saved
+        before the wait starts; clear them with the ``clear_client_*`` methods. The
+        HTTP timeout for this call is raised so it outlasts the server's wait. The call
+        is not retried automatically.
+        """
+        response = self._client._request_json(
+            "POST",
+            f"/v1/sessions/{quote(session_id, safe='')}/evaluate",
+            body=_compact_query(
+                {
+                    "wait_for": wait_for,
+                    "timeout_ms": timeout_ms,
+                    "client_user_id": client_user_id,
+                    "client_application_id": client_application_id,
+                    "client_session_id": client_session_id,
+                }
+            ),
+            timeout=_evaluate_timeout(self._client._client.timeout, timeout_ms),
+        )
+        return _parse_session_evaluation(dict(response["data"]))
 
     def attach_client_user(self, session_id: str, client_user_id: str) -> SessionDetail:
         response = self._client._request_json(
@@ -760,6 +1070,7 @@ class Foil:
             transport=transport,
             headers=headers,
         )
+        self.feedback = FeedbackAPI(self)
         self.sessions = SessionsAPI(self)
         self.fingerprints = FingerprintsAPI(self)
         self.organizations = OrganizationsAPI(self)
@@ -782,16 +1093,25 @@ class Foil:
         query: dict[str, Any] | None = None,
         body: dict[str, Any] | None = None,
         expect_content: bool = True,
+        timeout: httpx.Timeout | Any = httpx.USE_CLIENT_DEFAULT,
     ) -> dict[str, Any]:
         if not self._secret_key:
             raise FoilConfigurationError(
                 "Missing Foil secret key. Pass secret_key explicitly or set FOIL_SECRET_KEY."
             )
         headers = {"Authorization": f"Bearer {self._secret_key}"}
-        response = self._client.request(method, path, params=query, json=body, headers=headers)
+        response = self._client.request(
+            method,
+            path,
+            params=query,
+            json=body,
+            headers=headers,
+            timeout=timeout,
+        )
         request_id = response.headers.get("x-request-id")
 
         if response.status_code >= 400:
+            retry_after = _parse_retry_after(response.headers.get("retry-after"))
             payload: dict[str, Any]
             try:
                 payload = response.json()
@@ -809,6 +1129,7 @@ class Foil:
                     field_errors=list(details.get("fields", [])) if isinstance(details, dict) else [],
                     docs_url=error.get("docs_url"),
                     body=payload,
+                    retry_after=retry_after,
                 )
 
             raise FoilApiError(
@@ -817,6 +1138,7 @@ class Foil:
                 message=response.text or response.reason_phrase,
                 request_id=request_id,
                 body=payload,
+                retry_after=retry_after,
             )
 
         if not expect_content or response.status_code == 204:

@@ -29,6 +29,11 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(
             sorted(spec["paths"].keys()),
             [
+                "/v1/feedback",
+                "/v1/feedback/batches",
+                "/v1/feedback/batches/{batchId}",
+                "/v1/feedback/batches/{batchId}/items",
+                "/v1/feedback/{feedbackId}",
                 "/v1/fingerprints",
                 "/v1/fingerprints/{visitorId}",
                 "/v1/organizations",
@@ -44,6 +49,7 @@ class ContractTests(unittest.TestCase):
                 "/v1/organizations/{organizationId}/webhooks/endpoints/{endpointId}/test",
                 "/v1/sessions",
                 "/v1/sessions/{sessionId}",
+                "/v1/sessions/{sessionId}/evaluate",
             ],
         )
 
@@ -55,6 +61,8 @@ class ContractTests(unittest.TestCase):
         fixtures = [
             "api/sessions/list.json",
             "api/sessions/detail.json",
+            "api/sessions/evaluate-ready.json",
+            "api/sessions/evaluate-pending.json",
             "api/fingerprints/list.json",
             "api/fingerprints/detail.json",
             "api/organizations/organization.json",
@@ -169,6 +177,8 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(paths["/v1/sessions"]["get"]["tags"], ["Sessions"])
         self.assertEqual(paths["/v1/sessions/{sessionId}"]["patch"]["operationId"], "updateSession")
         self.assertEqual(paths["/v1/sessions/{sessionId}"]["patch"]["tags"], ["Sessions"])
+        self.assertEqual(paths["/v1/sessions/{sessionId}/evaluate"]["post"]["operationId"], "evaluateSession")
+        self.assertEqual(paths["/v1/sessions/{sessionId}/evaluate"]["post"]["tags"], ["Sessions"])
         self.assertEqual(paths["/v1/fingerprints/{visitorId}"]["get"]["operationId"], "getVisitorFingerprint")
         self.assertEqual(paths["/v1/fingerprints/{visitorId}"]["get"]["tags"], ["Visitor fingerprints"])
         self.assertEqual(paths["/v1/organizations/{organizationId}"]["patch"]["operationId"], "updateOrganization")

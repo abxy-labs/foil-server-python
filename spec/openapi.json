@@ -13,6 +13,10 @@
   ],
   "tags": [
     {
+      "name": "Feedback",
+      "description": "Submit, read and retract customer labels and detection feedback."
+    },
+    {
       "name": "Sessions",
       "description": "Session readback endpoints."
     },
@@ -38,6 +42,1079 @@
     }
   ],
   "paths": {
+    "/v1/feedback": {
+      "post": {
+        "tags": [
+          "Feedback"
+        ],
+        "operationId": "createFeedback",
+        "summary": "Submit feedback",
+        "description": "Submit an observational label, detection report or both. An optional external ID makes an identical submission replayable. Requires the feedback:write secret-key scope. The key selects the organization and live or test environment.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeedbackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "An existing submission matched its external ID and request hash.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Submit feedback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request. Field errors identify invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A secret key with the required scope is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting external ID or retracted batch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request exceeds the allowed size.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate or concurrency limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Feedback"
+        ],
+        "operationId": "listFeedback",
+        "summary": "List feedback",
+        "description": "Filters match exact submitted values. The time window applies to creation time. Send the same filters with each cursor. Retracted items are excluded by default. Requires the feedback:read secret-key scope. The key selects the organization and live or test environment.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "session_id",
+            "schema": {
+              "type": "string",
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "client_session_id",
+            "schema": {
+              "type": "string",
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "client_user_id",
+            "schema": {
+              "type": "string",
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "visitor_id",
+            "schema": {
+              "type": "string",
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "batch_id",
+            "schema": {
+              "type": "string",
+              "pattern": "^fbb_",
+              "example": "fbb_97e8358566314210b6dd17f936a8ff93"
+            }
+          },
+          {
+            "in": "query",
+            "name": "label",
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          {
+            "in": "query",
+            "name": "area",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "overall",
+                "automation",
+                "device_anomaly",
+                "network_anomaly",
+                "fingerprint",
+                "attribution",
+                "other"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "assessment",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "false_negative",
+                "false_positive",
+                "misclassified",
+                "confirmed"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_retracted",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "maxLength": 4096,
+              "minLength": 1,
+              "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List feedback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request. Field errors identify invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A secret key with the required scope is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate or concurrency limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/feedback/{feedbackId}": {
+      "get": {
+        "tags": [
+          "Feedback"
+        ],
+        "operationId": "getFeedback",
+        "summary": "Read feedback",
+        "description": "Read one submission, including its effective retraction time. Requires the feedback:read secret-key scope. The key selects the organization and live or test environment.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "feedbackId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^fbk_",
+              "example": "fbk_97e8358566314210b6dd17f936a8ff93"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read feedback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A secret key with the required scope is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist in this key’s organization and environment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate or concurrency limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Feedback"
+        ],
+        "operationId": "retractFeedback",
+        "summary": "Retract feedback",
+        "description": "Retract one submission. Repeated requests return its original effective retraction time. Requires the feedback:write secret-key scope. The key selects the organization and live or test environment.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "feedbackId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^fbk_",
+              "example": "fbk_97e8358566314210b6dd17f936a8ff93"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Retract feedback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A secret key with the required scope is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist in this key’s organization and environment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate or concurrency limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/feedback/batches": {
+      "post": {
+        "tags": [
+          "Feedback"
+        ],
+        "operationId": "createFeedbackBatch",
+        "summary": "Create a feedback batch",
+        "description": "Atomically submit 1–10,000 items in up to 4 MiB of decoded JSON. Each item inherits omitted blocks from defaults. Reusing a batch external ID with the same payload returns the existing batch. Requires the feedback:write secret-key scope. The key selects the organization and live or test environment.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeedbackBatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "An existing submission matched its external ID and request hash.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackBatchResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Create a feedback batch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackBatchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request. Field errors identify invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A secret key with the required scope is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "The upload timed out before Foil received the complete request body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting external ID or retracted batch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request exceeds the allowed size.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate or concurrency limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Feedback"
+        ],
+        "operationId": "listFeedbackBatches",
+        "summary": "List feedback batches",
+        "description": "List batch headers in descending creation order. Retracted batches are excluded by default. Requires the feedback:read secret-key scope. The key selects the organization and live or test environment.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "include_retracted",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "maxLength": 4096,
+              "minLength": 1,
+              "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List feedback batches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackBatchListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request. Field errors identify invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A secret key with the required scope is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate or concurrency limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/feedback/batches/{batchId}/items": {
+      "post": {
+        "tags": [
+          "Feedback"
+        ],
+        "operationId": "appendFeedbackBatchItems",
+        "summary": "Append feedback items",
+        "description": "Append 1–10,000 items in up to 4 MiB of decoded JSON. The batch supplies the defaults. Matching per-item external IDs in this batch are replayed. An append returns 201 if any items are new or 200 if all are replays. Retrying unkeyed items can create duplicates. Requires the feedback:write secret-key scope. The key selects the organization and live or test environment.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batchId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^fbb_",
+              "example": "fbb_97e8358566314210b6dd17f936a8ff93"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppendFeedbackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "An existing submission matched its external ID and request hash.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackBatchResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Append feedback items.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackBatchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request. Field errors identify invalid inputs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A secret key with the required scope is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist in this key’s organization and environment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "The upload timed out before Foil received the complete request body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting external ID or retracted batch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request exceeds the allowed size.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate or concurrency limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/feedback/batches/{batchId}": {
+      "get": {
+        "tags": [
+          "Feedback"
+        ],
+        "operationId": "getFeedbackBatch",
+        "summary": "Read a feedback batch",
+        "description": "Read the header and total and active item counts. List its items using the batch_id filter on the feedback list. Requires the feedback:read secret-key scope. The key selects the organization and live or test environment.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batchId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^fbb_",
+              "example": "fbb_97e8358566314210b6dd17f936a8ff93"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read a feedback batch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackBatchResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A secret key with the required scope is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist in this key’s organization and environment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate or concurrency limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Feedback"
+        ],
+        "operationId": "retractFeedbackBatch",
+        "summary": "Retract a feedback batch",
+        "description": "Retract the batch and immediately exclude its items from active reads. Repeated requests preserve the original retraction time. Requires the feedback:write secret-key scope. The key selects the organization and live or test environment.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batchId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^fbb_",
+              "example": "fbb_97e8358566314210b6dd17f936a8ff93"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Retract a feedback batch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackBatchResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A secret key with the required scope is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist in this key’s organization and environment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate or concurrency limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/sessions": {
       "get": {
         "tags": [
@@ -455,7 +1532,6 @@
                         "code_signing": {
                           "invalid": true,
                           "code_sign_valid": true,
-                          "text_integrity_ok": true,
                           "application_debuggable": true,
                           "dyld_insert_libraries": [
                             "dyld_insert_libraries"
@@ -1039,6 +2115,574 @@
           }
         },
         "description": "Set or clear the customer-supplied `client_user_id`, `client_application_id` and `client_session_id` for a session, in any combination. At least one key is required, a key you omit keeps its current value, and `null` clears it. Requires the `sessions:update` secret-key scope."
+      }
+    },
+    "/v1/sessions/{sessionId}/evaluate": {
+      "post": {
+        "tags": [
+          "Sessions"
+        ],
+        "operationId": "evaluateSession",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Evaluate a session",
+        "description": "Returns the session with its decision, waiting up to `timeout_ms` for it. Call it from your server after the page or app sends you the Foil session ID. If the wait ends before the result is ready, the response has `status: \"pending\"` and you can call again.\n\nYou can set `client_user_id`, `client_application_id` and `client_session_id` in the same call. They are saved before the wait starts, so a `pending` response keeps them.\n\nRequires the `sessions:read` secret-key scope, and `sessions:update` when you send a client identifier. Each session counts once toward your plan's usage, however many times you evaluate it. Set your HTTP client's timeout to at least `timeout_ms` plus 10 seconds to allow for processing and network time.",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SessionId",
+              "example": "sid_87wfetm98myh9awj0dpt28a3kc"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionEvaluateRequest",
+                "example": {
+                  "wait_for": "verdict",
+                  "timeout_ms": 5000,
+                  "client_user_id": "user_123"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The session, with `status` saying whether the result is ready.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionEvaluationResponse",
+                  "example": {
+                    "data": {
+                      "status": "ready",
+                      "session_id": "sid_87wfetm98myh9awj0dpt28a3kc",
+                      "created_at": "2026-03-24T20:00:00.000Z",
+                      "client_user_id": "user_123",
+                      "client_application_id": "app_123",
+                      "client_session_id": "sess_123",
+                      "visitor_fingerprint": {
+                        "object": "visitor_fingerprint",
+                        "id": "vid_7cyvmdfjs3rzznf8m65v3bv51m",
+                        "confidence": 1,
+                        "identified_at": "2026-03-24T20:00:05.000Z",
+                        "resolution": {
+                          "method": "continuity",
+                          "basis": "deterministic"
+                        },
+                        "lifecycle": {
+                          "first_seen_at": "2026-03-01T18:22:11.000Z",
+                          "last_seen_at": "2026-03-24T20:00:05.000Z",
+                          "seen_count": 1,
+                          "resolution_count": 1
+                        }
+                      },
+                      "device_cluster": {
+                        "object": "device_cluster",
+                        "id": "dcl_7cyvmdfjs3rzznf8m65v3bv51m",
+                        "confidence": 93,
+                        "matched_by": "visitor_membership"
+                      },
+                      "decision": {
+                        "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
+                        "phase": "behavioral",
+                        "is_provisional": false,
+                        "automation": {
+                          "verdict": "bot",
+                          "score": 94
+                        },
+                        "anomaly": {
+                          "level": "elevated",
+                          "score": 71,
+                          "device": {
+                            "level": "clean",
+                            "score": 3,
+                            "reasons": []
+                          },
+                          "network": {
+                            "level": "elevated",
+                            "score": 71,
+                            "reasons": [
+                              {
+                                "key": "vpn",
+                                "label": "Routed through a VPN"
+                              }
+                            ]
+                          }
+                        },
+                        "evaluated_at": "2026-03-24T20:00:05.000Z"
+                      },
+                      "attribution": {
+                        "labels": [
+                          {
+                            "kind": "actor",
+                            "value": "automation",
+                            "label": "Chrome",
+                            "confidence": 93
+                          }
+                        ],
+                        "behaviors": [
+                          {
+                            "channel": "typing",
+                            "value": "automation",
+                            "label": "Chrome",
+                            "confidence": 93
+                          }
+                        ]
+                      },
+                      "web_bot_auth": {
+                        "status": "verified",
+                        "domain": "browserless.io"
+                      },
+                      "highlights": [
+                        {
+                          "key": "browser_automation",
+                          "effect": "increases_risk",
+                          "importance": "high",
+                          "summary": "Browser is being driven by automation",
+                          "evidence": [
+                            {
+                              "signal": "webdriver_detected",
+                              "name": "Acme Growth Workspace"
+                            }
+                          ]
+                        }
+                      ],
+                      "runtime_integrity": {
+                        "tampering": "clean",
+                        "developer_tools": "clean",
+                        "emulation": "clean",
+                        "virtualization": "clean",
+                        "privacy_hardening": "clean",
+                        "identity_spoofing": "clean",
+                        "replay": "clean",
+                        "outdated_environment": "clean"
+                      },
+                      "network": {
+                        "ip_address": "203.0.113.10",
+                        "ip_version": "ipv4",
+                        "status": "ready",
+                        "summary": "Browser is being driven by automation",
+                        "location": {
+                          "city": "San Francisco",
+                          "region": "California",
+                          "country": "United States",
+                          "country_code": "US",
+                          "latitude": 37.7749,
+                          "longitude": -122.4194,
+                          "timezone": "America/Los_Angeles",
+                          "postal_code": "94103",
+                          "accuracy_radius_km": 10
+                        },
+                        "real_location": {
+                          "status": "elsewhere",
+                          "country_code": "US",
+                          "city": "San Francisco"
+                        },
+                        "consistency": {
+                          "timezone": "match",
+                          "language_region": "match",
+                          "real_country": "match"
+                        },
+                        "routing": {
+                          "asn": "64512",
+                          "organization": "SPECTRANET LIMITED"
+                        },
+                        "anonymity": {
+                          "vpn": true,
+                          "proxy": false,
+                          "tor": false,
+                          "relay": false,
+                          "hosting": false,
+                          "residential_proxy": false,
+                          "callback_proxy": false,
+                          "provider": "Mullvad VPN"
+                        },
+                        "reputation": {
+                          "listed": true,
+                          "categories": [
+                            "vpn"
+                          ],
+                          "suspicious_network": false
+                        },
+                        "evidence": {
+                          "risk_signals": [
+                            "vpn"
+                          ],
+                          "operator_tags": [
+                            "vpn"
+                          ],
+                          "client_types": [
+                            "consumer"
+                          ],
+                          "client_count": 1
+                        },
+                        "evaluated_at": "2026-03-24T20:00:05.000Z"
+                      },
+                      "connection_fingerprint": {
+                        "ja4": {
+                          "hash": "t13d1516h2_0123456789ab_fedcba987654",
+                          "profile": "chrome",
+                          "family": "chromium",
+                          "product": "chrome",
+                          "confidence": "exact",
+                          "match_source": "full_ja4",
+                          "deterministic": true,
+                          "reference": {
+                            "label": "Chrome",
+                            "source": "master_db",
+                            "protocol": "t",
+                            "tls_version": "13",
+                            "sni": "d",
+                            "alpn": "h2",
+                            "cipher_count": {
+                              "min": 15,
+                              "max": 16
+                            },
+                            "ext_count": {
+                              "min": 15,
+                              "max": 16
+                            },
+                            "sample_size": 63,
+                            "verified": true
+                          }
+                        },
+                        "http2": {
+                          "akamai_fingerprint": "1:65536;4:131072;5:16384|12517377|0|m,p,a,s",
+                          "profile": "chrome"
+                        },
+                        "user_agent_alignment": "match"
+                      },
+                      "request": {
+                        "url": "https://app.acme.co/signup",
+                        "referrer": "https://app.acme.co/",
+                        "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_4) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36"
+                      },
+                      "browser": {
+                        "name": "Chromium",
+                        "version": "123.0.0.0",
+                        "major_version": "123",
+                        "engine": "blink",
+                        "app_name": "Acme Workspace"
+                      },
+                      "device": {
+                        "form_factor": "desktop",
+                        "operating_system": {
+                          "name": "macOS",
+                          "version": "123.0.0.0"
+                        },
+                        "architecture": "arm",
+                        "screen": {
+                          "size": "1440x900",
+                          "color_depth": 1,
+                          "pixel_ratio": 1.5,
+                          "orientation_type": "landscape-primary"
+                        },
+                        "locale": {
+                          "timezone": "America/Los_Angeles",
+                          "primary_language": "en-US",
+                          "languages": [
+                            "en-US",
+                            "en"
+                          ]
+                        },
+                        "capabilities": {
+                          "touch": {
+                            "available": true,
+                            "max_touch_points": 1
+                          },
+                          "storage": {
+                            "cookies": true,
+                            "local_storage": true,
+                            "indexed_db": true,
+                            "service_worker": true,
+                            "window_name": true
+                          },
+                          "webgpu": {
+                            "available": true
+                          },
+                          "platform_authenticator": {
+                            "available": true,
+                            "conditional_mediation": true
+                          },
+                          "media_devices": {
+                            "available": true
+                          },
+                          "speech_synthesis": {
+                            "available": true
+                          }
+                        }
+                      },
+                      "embed": {
+                        "frame_depth": 1,
+                        "frame_type": "top",
+                        "cross_origin_parent": true,
+                        "sandbox_flags": "sandbox_flags",
+                        "frame_element_accessible": true,
+                        "host_env": "browser",
+                        "host_app_hint": "host_app_hint",
+                        "ancestor_origin": "ancestor_origin"
+                      },
+                      "signals_fired": [
+                        {
+                          "signal": "webdriver_detected",
+                          "role": "risk",
+                          "category": "environment",
+                          "strength": "definitive",
+                          "signal_score": 100
+                        }
+                      ]
+                    },
+                    "meta": {
+                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid evaluate payload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope",
+                  "example": {
+                    "error": {
+                      "code": "request.validation_failed",
+                      "message": "Session evaluate payload is invalid.",
+                      "status": 400,
+                      "retryable": false,
+                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1",
+                      "docs_url": "https://usefoil.com/docs/api-reference/sessions",
+                      "details": {
+                        "fields": [
+                          {
+                            "name": "timeout_ms",
+                            "issue": "invalid_integer",
+                            "expected": "integer between 0 and 15000",
+                            "received": 20000
+                          }
+                        ],
+                        "parameter_set": "session_evaluate"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope",
+                  "example": {
+                    "error": {
+                      "code": "auth.invalid_api_key",
+                      "message": "The bearer token was not recognized. Verify that the token is active and matches the correct environment before retrying.",
+                      "status": 401,
+                      "retryable": false,
+                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1",
+                      "docs_url": "https://usefoil.com/docs/api-reference/introduction"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Your plan's included usage is used up and this session has not been counted yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope",
+                  "example": {
+                    "error": {
+                      "code": "billing.plan_limit_reached",
+                      "message": "This organization has reached the free plan limit of 100 successful getSession calls for the current UTC month. Upgrade to Pro or wait until the next month to continue.",
+                      "status": 402,
+                      "retryable": false,
+                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1",
+                      "docs_url": "https://usefoil.com/docs/api-reference/sessions"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Secret key missing the `sessions:read` scope, or `sessions:update` when you send a client identifier.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope",
+                  "example": {
+                    "error": {
+                      "code": "auth.insufficient_scope",
+                      "message": "This secret key is missing the required \"sessions:update\" scope for this endpoint.",
+                      "status": 403,
+                      "retryable": false,
+                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1",
+                      "docs_url": "https://usefoil.com/docs/api-reference/sessions"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope",
+                  "example": {
+                    "error": {
+                      "code": "request.not_found",
+                      "message": "No session was found. Verify the identifier and retry.",
+                      "status": 404,
+                      "retryable": false,
+                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The session can't be evaluated in its current state (`session.invalid_state`). Retry only when `details.next_action` is `retry`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope",
+                  "example": {
+                    "error": {
+                      "code": "session.invalid_state",
+                      "message": "This session cannot be evaluated in its current state.",
+                      "status": 409,
+                      "retryable": false,
+                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1",
+                      "docs_url": "https://usefoil.com/docs/api-reference/transport"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Foil couldn't accept the data collected for this session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope",
+                  "example": {
+                    "error": {
+                      "code": "request.validation_failed",
+                      "message": "The request payload could not be accepted. Start a new session and retry.",
+                      "status": 422,
+                      "retryable": false,
+                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1",
+                      "docs_url": "https://usefoil.com/docs/api-reference/transport"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many evaluate requests are in progress. Client identifiers in the request were not saved. Retry after the `Retry-After` delay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope",
+                  "example": {
+                    "error": {
+                      "code": "rate_limit.exceeded",
+                      "message": "Too many concurrent evaluate requests are already active for this session. Annotations in this request were not saved; wait for the Retry-After delay before retrying.",
+                      "status": 429,
+                      "retryable": true,
+                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1",
+                      "docs_url": "https://usefoil.com/docs/api-reference/sessions",
+                      "details": {
+                        "next_action": "retry",
+                        "request_accepted": false,
+                        "limit_scope": "session_limit"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before you retry.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope",
+                  "example": {
+                    "error": {
+                      "code": "internal.unavailable",
+                      "message": "Foil could not evaluate the requested session. Retry the request. If the problem continues, contact support and include the requestId from this response.",
+                      "status": 500,
+                      "retryable": true,
+                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Foil could not evaluate the session right now. Retry after the `Retry-After` delay, or after at least one second when the header is absent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope",
+                  "example": {
+                    "error": {
+                      "code": "internal.unavailable",
+                      "message": "Foil could not evaluate the requested session. Retry the request. If the problem continues, contact support and include the requestId from this response.",
+                      "status": 503,
+                      "retryable": true,
+                      "request_id": "req_cf147349a4134208aebb8c70e25fb7e1"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before you retry. Usually present on `503`; wait at least one second when it is absent.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/fingerprints": {
@@ -1648,7 +3292,8 @@
             }
           }
         },
-        "description": "Requires the `organizations:create` secret-key scope."
+        "description": "Retired. Creating organizations through the API is no longer available, and this endpoint refuses every request. Create organizations from the dashboard.",
+        "deprecated": true
       }
     },
     "/v1/organizations/{organizationId}": {
@@ -1810,7 +3455,7 @@
           "Organizations"
         ],
         "operationId": "updateOrganization",
-        "summary": "Update a organization",
+        "summary": "Update an organization",
         "parameters": [
           {
             "name": "organizationId",
@@ -2471,7 +4116,7 @@
           "API Keys"
         ],
         "operationId": "revokeOrganizationApiKey",
-        "summary": "Revoke a organization API key",
+        "summary": "Revoke an organization API key",
         "parameters": [
           {
             "name": "organizationId",
@@ -2882,7 +4527,7 @@
           "API Keys"
         ],
         "operationId": "rotateOrganizationApiKey",
-        "summary": "Rotate a organization API key",
+        "summary": "Rotate an organization API key",
         "parameters": [
           {
             "name": "organizationId",
@@ -4532,6 +6177,122 @@
   },
   "components": {
     "schemas": {
+      "AnomalyLevel": {
+        "type": "string",
+        "enum": [
+          "clean",
+          "notice",
+          "elevated",
+          "high_risk"
+        ],
+        "description": "How unusual the session looks, from `clean` to `high_risk`."
+      },
+      "AnomalyReason": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Stable identifier for the reason, such as `vpn` or `timezone_mismatch`.",
+            "example": "vpn"
+          },
+          "label": {
+            "type": "string",
+            "description": "The reason in plain words.",
+            "example": "Routed through a VPN"
+          }
+        },
+        "example": {
+          "key": "vpn",
+          "label": "Routed through a VPN"
+        }
+      },
+      "AnomalyScore": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "level",
+          "score",
+          "device",
+          "network"
+        ],
+        "description": "How unusual the device and network look, whoever drove the session.",
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/AnomalyLevel"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "device": {
+            "$ref": "#/components/schemas/AnomalySide"
+          },
+          "network": {
+            "$ref": "#/components/schemas/AnomalySide"
+          }
+        },
+        "example": {
+          "level": "elevated",
+          "score": 71,
+          "device": {
+            "level": "clean",
+            "score": 3,
+            "reasons": []
+          },
+          "network": {
+            "level": "elevated",
+            "score": 71,
+            "reasons": [
+              {
+                "key": "vpn",
+                "label": "Routed through a VPN"
+              }
+            ]
+          }
+        }
+      },
+      "AnomalySide": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "level",
+          "score"
+        ],
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/AnomalyLevel"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnomalyReason"
+            },
+            "description": "Present on the current session-detail decision and on scored evaluate responses. A clean side has an empty list. Other decision surfaces omit this field.",
+            "example": []
+          }
+        },
+        "example": {
+          "level": "elevated",
+          "score": 71,
+          "reasons": [
+            {
+              "key": "vpn",
+              "label": "Routed through a VPN"
+            }
+          ]
+        }
+      },
       "ApiErrorDetails": {
         "type": "object",
         "properties": {
@@ -4805,6 +6566,8 @@
                   "example": "*",
                   "enum": [
                     "*",
+                    "feedback:read",
+                    "feedback:write",
                     "sessions:list",
                     "sessions:read",
                     "sessions:update",
@@ -5141,6 +6904,61 @@
         ],
         "example": "active"
       },
+      "AppendFeedbackRequest": {
+        "example": {
+          "items": [
+            {
+              "target": {
+                "session_id": "sid_87wfetm98myh9awj0dpt28a3kc"
+              },
+              "label": {
+                "name": "chargeback",
+                "polarity": "bad"
+              }
+            }
+          ]
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedbackBatchItem"
+            },
+            "minItems": 1,
+            "maxItems": 10000,
+            "description": "Each item must carry a label or detection feedback after applying block-level defaults. External IDs must be unique within the request."
+          }
+        }
+      },
+      "AutomationScore": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "verdict",
+          "score"
+        ],
+        "description": "Whether a person or automation drove the session.",
+        "properties": {
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "How strongly the evidence points to automation, from 0 to 100."
+          }
+        },
+        "example": {
+          "verdict": "bot",
+          "score": 94
+        }
+      },
       "CreateApiKeyRequest": {
         "type": "object",
         "additionalProperties": false,
@@ -5188,6 +7006,8 @@
               "example": "*",
               "enum": [
                 "*",
+                "feedback:read",
+                "feedback:write",
                 "sessions:list",
                 "sessions:read",
                 "sessions:update",
@@ -5253,6 +7073,81 @@
                 "scopes"
               ]
             }
+          }
+        ]
+      },
+      "CreateFeedbackBatchRequest": {
+        "example": {
+          "title": "Payment disputes",
+          "defaults": {
+            "label": {
+              "name": "chargeback",
+              "polarity": "bad"
+            }
+          },
+          "items": [
+            {
+              "target": {
+                "session_id": "sid_87wfetm98myh9awj0dpt28a3kc"
+              }
+            }
+          ]
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "external_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/FeedbackDefaults"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedbackBatchItem"
+            },
+            "minItems": 1,
+            "maxItems": 10000,
+            "description": "Each item must carry a label or detection feedback after applying block-level defaults. External IDs must be unique within the request."
+          }
+        }
+      },
+      "CreateFeedbackRequest": {
+        "example": {
+          "target": {
+            "session_id": "sid_87wfetm98myh9awj0dpt28a3kc"
+          },
+          "label": {
+            "name": "chargeback",
+            "polarity": "bad"
+          }
+        },
+        "$ref": "#/components/schemas/FeedbackBatchItem",
+        "anyOf": [
+          {
+            "required": [
+              "label"
+            ]
+          },
+          {
+            "required": [
+              "detection_feedback"
+            ]
           }
         ]
       },
@@ -5416,6 +7311,28 @@
               "verdict": "none"
             }
           },
+          "automation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AutomationScore"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether a person or automation drove the session. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
+          },
+          "anomaly": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnomalyScore"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How unusual the device and network look. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
+          },
           "evaluation_duration_ms": {
             "anyOf": [
               {
@@ -5460,6 +7377,49 @@
           "unknown"
         ],
         "example": "desktop"
+      },
+      "DeviceCluster": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "object",
+          "id",
+          "confidence",
+          "matched_by"
+        ],
+        "description": "The physical device Foil links this session to, across browsers and visitor fingerprints.",
+        "properties": {
+          "object": {
+            "const": "device_cluster"
+          },
+          "id": {
+            "type": "string",
+            "example": "dcl_7cyvmdfjs3rzznf8m65v3bv51m"
+          },
+          "confidence": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "matched_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "visitor_membership",
+              "fingerprint",
+              "new",
+              null
+            ]
+          }
+        },
+        "example": {
+          "object": "device_cluster",
+          "id": "dcl_7cyvmdfjs3rzznf8m65v3bv51m",
+          "confidence": 88,
+          "matched_by": "fingerprint"
+        }
       },
       "Event": {
         "type": "object",
@@ -5814,6 +7774,660 @@
           "id": "sid_87wfetm98myh9awj0dpt28a3kc"
         }
       },
+      "Feedback": {
+        "example": {
+          "target": {
+            "session_id": "sid_87wfetm98myh9awj0dpt28a3kc"
+          },
+          "label": {
+            "name": "chargeback",
+            "polarity": "bad"
+          },
+          "id": "fbk_97e8358566314210b6dd17f936a8ff93",
+          "object": "feedback",
+          "batch_id": null,
+          "created_at": "2026-12-09T14:00:00Z",
+          "retracted_at": null,
+          "channel": "api"
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "object",
+          "target",
+          "batch_id",
+          "channel",
+          "created_at",
+          "retracted_at"
+        ],
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/FeedbackTarget"
+          },
+          "label": {
+            "$ref": "#/components/schemas/FeedbackLabel"
+          },
+          "detection_feedback": {
+            "$ref": "#/components/schemas/FeedbackDetection"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/FeedbackSource"
+          },
+          "external_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "api",
+              "csv",
+              "dashboard"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "retracted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^fbk_",
+            "example": "fbk_97e8358566314210b6dd17f936a8ff93"
+          },
+          "object": {
+            "const": "feedback"
+          },
+          "batch_id": {
+            "example": null,
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^fbb_",
+                "example": "fbb_97e8358566314210b6dd17f936a8ff93"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "label"
+            ]
+          },
+          {
+            "required": [
+              "detection_feedback"
+            ]
+          }
+        ]
+      },
+      "FeedbackBatch": {
+        "example": {
+          "id": "fbb_97e8358566314210b6dd17f936a8ff93",
+          "object": "feedback_batch",
+          "title": "Payment disputes",
+          "external_id": "case-file-7",
+          "note": null,
+          "item_count": 1,
+          "active_item_count": 1,
+          "channel": "api",
+          "created_at": "2026-12-09T14:00:00Z",
+          "retracted_at": null
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "object",
+          "id",
+          "external_id",
+          "title",
+          "note",
+          "channel",
+          "created_at",
+          "retracted_at",
+          "item_count",
+          "active_item_count"
+        ],
+        "properties": {
+          "object": {
+            "const": "feedback_batch"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^fbb_",
+            "example": "fbb_97e8358566314210b6dd17f936a8ff93"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "api",
+              "csv",
+              "dashboard"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "retracted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "item_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "active_item_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "FeedbackBatchItem": {
+        "example": {
+          "target": {
+            "session_id": "sid_87wfetm98myh9awj0dpt28a3kc"
+          },
+          "label": {
+            "name": "chargeback",
+            "polarity": "bad"
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target"
+        ],
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/FeedbackTarget"
+          },
+          "label": {
+            "$ref": "#/components/schemas/FeedbackLabel"
+          },
+          "detection_feedback": {
+            "$ref": "#/components/schemas/FeedbackDetection"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/FeedbackSource"
+          },
+          "external_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "FeedbackBatchListResponse": {
+        "example": {
+          "data": [
+            {
+              "id": "fbb_97e8358566314210b6dd17f936a8ff93",
+              "object": "feedback_batch",
+              "title": "Payment disputes",
+              "external_id": "case-file-7",
+              "note": null,
+              "item_count": 1,
+              "active_item_count": 1,
+              "channel": "api",
+              "created_at": "2026-12-09T14:00:00Z",
+              "retracted_at": null
+            }
+          ],
+          "meta": {
+            "request_id": "req_0123456789abcdef0123456789abcdef"
+          },
+          "pagination": {
+            "limit": 50,
+            "has_more": false
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "pagination",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedbackBatch"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/CursorPagination"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        }
+      },
+      "FeedbackBatchResponse": {
+        "example": {
+          "data": {
+            "id": "fbb_97e8358566314210b6dd17f936a8ff93",
+            "object": "feedback_batch",
+            "title": "Payment disputes",
+            "external_id": "case-file-7",
+            "note": null,
+            "item_count": 1,
+            "active_item_count": 1,
+            "channel": "api",
+            "created_at": "2026-12-09T14:00:00Z",
+            "retracted_at": null
+          },
+          "meta": {
+            "request_id": "req_0123456789abcdef0123456789abcdef"
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/FeedbackBatch"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        }
+      },
+      "FeedbackDefaults": {
+        "example": {
+          "label": {
+            "name": "chargeback",
+            "polarity": "bad"
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "$ref": "#/components/schemas/FeedbackLabel"
+          },
+          "detection_feedback": {
+            "$ref": "#/components/schemas/FeedbackDetection"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/FeedbackSource"
+          }
+        }
+      },
+      "FeedbackDetection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "area",
+          "assessment"
+        ],
+        "properties": {
+          "area": {
+            "type": "string",
+            "enum": [
+              "overall",
+              "automation",
+              "device_anomaly",
+              "network_anomaly",
+              "fingerprint",
+              "attribution",
+              "other"
+            ]
+          },
+          "assessment": {
+            "type": "string",
+            "enum": [
+              "false_negative",
+              "false_positive",
+              "misclassified",
+              "confirmed"
+            ]
+          },
+          "expected": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "suspected_tool": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      },
+      "FeedbackLabel": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1
+          },
+          "polarity": {
+            "type": "string",
+            "enum": [
+              "good",
+              "bad",
+              "suspicious",
+              "neutral"
+            ]
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "maxProperties": 32,
+            "description": "Up to 4 KiB of serialized JSON, 32 keys in total and two levels of nesting."
+          }
+        }
+      },
+      "FeedbackListResponse": {
+        "example": {
+          "data": [
+            {
+              "target": {
+                "session_id": "sid_87wfetm98myh9awj0dpt28a3kc"
+              },
+              "label": {
+                "name": "chargeback",
+                "polarity": "bad"
+              },
+              "id": "fbk_97e8358566314210b6dd17f936a8ff93",
+              "object": "feedback",
+              "batch_id": null,
+              "created_at": "2026-12-09T14:00:00Z",
+              "retracted_at": null,
+              "channel": "api"
+            }
+          ],
+          "meta": {
+            "request_id": "req_0123456789abcdef0123456789abcdef"
+          },
+          "pagination": {
+            "limit": 50,
+            "has_more": false
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "pagination",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Feedback"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/CursorPagination"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        }
+      },
+      "FeedbackResponse": {
+        "example": {
+          "data": {
+            "target": {
+              "session_id": "sid_87wfetm98myh9awj0dpt28a3kc"
+            },
+            "label": {
+              "name": "chargeback",
+              "polarity": "bad"
+            },
+            "id": "fbk_97e8358566314210b6dd17f936a8ff93",
+            "object": "feedback",
+            "batch_id": null,
+            "created_at": "2026-12-09T14:00:00Z",
+            "retracted_at": null,
+            "channel": "api"
+          },
+          "meta": {
+            "request_id": "req_0123456789abcdef0123456789abcdef"
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Feedback"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        }
+      },
+      "FeedbackSource": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "manual_review",
+              "payment_dispute",
+              "automated_rule",
+              "user_appeal",
+              "internal_test",
+              "third_party",
+              "other"
+            ]
+          },
+          "system": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1
+          }
+        }
+      },
+      "FeedbackTarget": {
+        "example": {
+          "session_id": "sid_87wfetm98myh9awj0dpt28a3kc"
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+          },
+          "client_session_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+          },
+          "client_user_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+          },
+          "visitor_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+          },
+          "event_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "time_range": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "to": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "description": "Inclusive, ordered time range of at most 365 days."
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "session_id"
+            ]
+          },
+          {
+            "required": [
+              "client_session_id"
+            ]
+          },
+          {
+            "required": [
+              "client_user_id"
+            ]
+          },
+          {
+            "required": [
+              "visitor_id"
+            ]
+          }
+        ],
+        "dependentRequired": {
+          "event_id": [
+            "session_id"
+          ]
+        },
+        "not": {
+          "required": [
+            "occurred_at",
+            "time_range"
+          ]
+        },
+        "description": "A Foil session ID identifies one session and an event ID narrows it to one event. Your session ID may identify a checkout with several Foil sessions. Account and visitor IDs may also span sessions. Without a Foil session ID, all supplied identifiers must match together."
+      },
       "FingerprintId": {
         "type": "string",
         "pattern": "^vid_[0123456789abcdefghjkmnpqrstvwxyz]{26}$",
@@ -5912,6 +8526,8 @@
                   "example": "*",
                   "enum": [
                     "*",
+                    "feedback:read",
+                    "feedback:write",
                     "sessions:list",
                     "sessions:read",
                     "sessions:update",
@@ -6475,6 +9091,199 @@
         "example": {
           "categories": {
             "primary": 1
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "required": [
+          "session_id",
+          "created_at",
+          "client_user_id",
+          "client_application_id",
+          "client_session_id",
+          "visitor_fingerprint",
+          "device_cluster",
+          "decision",
+          "attribution",
+          "web_bot_auth",
+          "highlights",
+          "runtime_integrity",
+          "network",
+          "connection_fingerprint",
+          "request",
+          "browser",
+          "device",
+          "embed",
+          "signals_fired"
+        ],
+        "description": "A Foil session with its automation and anomaly decision. Fields that need a decision are `null`, or empty lists, until the session has one.",
+        "properties": {
+          "session_id": {
+            "$ref": "#/components/schemas/SessionId"
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "client_user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 256,
+            "description": "Customer-supplied identifier for the end user associated with this Foil session. Set with PATCH /v1/sessions/{sessionId}."
+          },
+          "client_application_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 256,
+            "description": "Customer-supplied identifier for the application or organization on your platform that this Foil session belongs to. Set with PATCH /v1/sessions/{sessionId}."
+          },
+          "client_session_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 256,
+            "description": "Customer-supplied identifier for the session, checkout or visit in your own system that this Foil session belongs to. Set with PATCH /v1/sessions/{sessionId}."
+          },
+          "visitor_fingerprint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionDetailVisitorFingerprint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "device_cluster": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeviceCluster"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionEvaluationDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionAttribution"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "web_bot_auth": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionWebBotAuth"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "highlights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionHighlight"
+            }
+          },
+          "runtime_integrity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionRuntimeIntegrity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "network": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionNetwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "connection_fingerprint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionConnectionFingerprint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionDetailRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "browser": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionBrowser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "device": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionDevice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "embed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionEmbed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signals_fired": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionSignalFired"
+            }
           }
         }
       },
@@ -7606,7 +10415,6 @@
                   "code_signing": {
                     "invalid": true,
                     "code_sign_valid": true,
-                    "text_integrity_ok": true,
                     "application_debuggable": true,
                     "dyld_insert_libraries": [
                       "dyld_insert_libraries"
@@ -7720,7 +10528,6 @@
               "code_signing": {
                 "invalid": true,
                 "code_sign_valid": true,
-                "text_integrity_ok": true,
                 "application_debuggable": true,
                 "dyld_insert_libraries": [
                   "dyld_insert_libraries"
@@ -8346,7 +11153,7 @@
                 "example": null
               }
             ],
-            "description": "Per-field behavior-plane ledger: assessment tier and plain-language findings, per-field entry mode/tone/mechanics, and field coverage. Null unless behavior-ledger access is enabled for your organization (off by default).",
+            "description": "How each form field was filled. Null unless behavior data is enabled for your organization (off by default).",
             "example": null
           }
         },
@@ -8502,7 +11309,6 @@
             "code_signing": {
               "invalid": true,
               "code_sign_valid": true,
-              "text_integrity_ok": true,
               "application_debuggable": true,
               "dyld_insert_libraries": [
                 "dyld_insert_libraries"
@@ -9213,6 +12019,28 @@
             ],
             "example": "preliminary"
           },
+          "automation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AutomationScore"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether a person or automation drove the session. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
+          },
+          "anomaly": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnomalyScore"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How unusual the device and network look. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
+          },
           "evaluated_at": {
             "type": "string",
             "format": "date-time",
@@ -9252,6 +12080,9 @@
           },
           "confidence": {
             "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "How confident Foil is that this is the same device, from 0 to 100.",
             "example": 93
           },
           "source": {
@@ -9529,7 +12360,6 @@
                 "code_signing": {
                   "invalid": true,
                   "code_sign_valid": true,
-                  "text_integrity_ok": true,
                   "application_debuggable": true,
                   "dyld_insert_libraries": [
                     "dyld_insert_libraries"
@@ -10075,7 +12905,6 @@
               "code_signing": {
                 "invalid": true,
                 "code_sign_valid": true,
-                "text_integrity_ok": true,
                 "application_debuggable": true,
                 "dyld_insert_libraries": [
                   "dyld_insert_libraries"
@@ -11062,6 +13891,218 @@
           }
         }
       },
+      "SessionEmbed": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "frame_depth",
+          "frame_type",
+          "cross_origin_parent",
+          "sandbox_flags",
+          "frame_element_accessible",
+          "host_env",
+          "host_app_hint",
+          "ancestor_origin"
+        ],
+        "description": "Where the page that ran the Foil agent was embedded.",
+        "properties": {
+          "frame_depth": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "frame_type": {
+            "type": "string",
+            "enum": [
+              "top",
+              "iframe",
+              "nested-iframe"
+            ]
+          },
+          "cross_origin_parent": {
+            "type": "boolean"
+          },
+          "sandbox_flags": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "frame_element_accessible": {
+            "type": "boolean"
+          },
+          "host_env": {
+            "type": "string",
+            "enum": [
+              "browser",
+              "android-webview",
+              "ios-webview",
+              "electron",
+              "tauri",
+              "pwa",
+              "in-app-browser",
+              "extension",
+              "unknown"
+            ]
+          },
+          "host_app_hint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ancestor_origin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "example": {
+          "frame_depth": 0,
+          "frame_type": "top",
+          "cross_origin_parent": false,
+          "sandbox_flags": null,
+          "frame_element_accessible": true,
+          "host_env": "browser",
+          "host_app_hint": null,
+          "ancestor_origin": null
+        }
+      },
+      "SessionEvaluateRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "wait_for": {
+            "type": "string",
+            "enum": [
+              "fingerprint",
+              "verdict"
+            ],
+            "default": "verdict",
+            "description": "`verdict` waits for the session's decision. `fingerprint` returns as soon as the visitor fingerprint is known, with `decision` set to `null` if the session has none yet."
+          },
+          "timeout_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 15000,
+            "default": 5000,
+            "description": "How long to wait, in milliseconds. `0` returns what is available now."
+          },
+          "client_user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Your identifier for the end user. Saved before the wait starts. `null` clears it. Requires the `sessions:update` scope."
+          },
+          "client_application_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Your identifier for the application or organization on your platform. Saved before the wait starts. `null` clears it. Requires the `sessions:update` scope."
+          },
+          "client_session_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Your identifier for the session, checkout or visit in your own system. Saved before the wait starts. `null` clears it. Requires the `sessions:update` scope."
+          }
+        },
+        "example": {
+          "wait_for": "verdict",
+          "timeout_ms": 5000,
+          "client_user_id": "user_123"
+        }
+      },
+      "SessionEvaluation": {
+        "allOf": [
+          {
+            "type": "object",
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ready",
+                  "pending"
+                ],
+                "description": "`ready` when the result you waited for is in the response. `pending` when the wait ended first. Call again to keep waiting."
+              }
+            }
+          },
+          {
+            "$ref": "#/components/schemas/Session"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "SessionEvaluationDecision": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event_id",
+          "phase",
+          "is_provisional",
+          "automation",
+          "anomaly",
+          "evaluated_at"
+        ],
+        "properties": {
+          "event_id": {
+            "$ref": "#/components/schemas/EventId"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Phase"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_provisional": {
+            "type": "boolean",
+            "description": "`true` while Foil may still update the decision as more of the session arrives."
+          },
+          "automation": {
+            "$ref": "#/components/schemas/AutomationScore"
+          },
+          "anomaly": {
+            "$ref": "#/components/schemas/AnomalyScore"
+          },
+          "evaluated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SessionEvaluationResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SessionEvaluation"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        }
+      },
       "SessionHighlight": {
         "type": "object",
         "additionalProperties": false,
@@ -11472,7 +14513,8 @@
           },
           "text_integrity_ok": {
             "type": "boolean",
-            "example": true
+            "deprecated": true,
+            "description": "Deprecated. No longer returned."
           },
           "application_debuggable": {
             "type": "boolean",
@@ -11492,7 +14534,6 @@
         "example": {
           "invalid": true,
           "code_sign_valid": true,
-          "text_integrity_ok": true,
           "application_debuggable": true,
           "dyld_insert_libraries": [
             "dyld_insert_libraries"
@@ -12106,7 +15147,6 @@
             "example": {
               "invalid": true,
               "code_sign_valid": true,
-              "text_integrity_ok": true,
               "application_debuggable": true,
               "dyld_insert_libraries": [
                 "dyld_insert_libraries"
@@ -12230,7 +15270,6 @@
           "code_signing": {
             "invalid": true,
             "code_sign_valid": true,
-            "text_integrity_ok": true,
             "application_debuggable": true,
             "dyld_insert_libraries": [
               "dyld_insert_libraries"
@@ -12487,7 +15526,7 @@
                 "example": null
               }
             ],
-            "description": "Where the device itself is, as the network edge probe placed it. It can differ from `location` when the device connects through a VPN, proxy, or relay. Null when the probe did not run or placed nothing, and always null unless raw signal access is enabled for your organization.",
+            "description": "Where Foil places the device itself. It can differ from `location` when the device connects through a VPN, proxy, or relay. Null when Foil could not place the device, and always null unless raw signal access is enabled for your organization.",
             "example": {
               "status": "elsewhere",
               "country_code": "CA",
@@ -12572,7 +15611,7 @@
               "callback_proxy": {
                 "type": "boolean",
                 "deprecated": true,
-                "description": "Always `false` for sessions evaluated since July 30, 2026. The current IP intelligence source has no callback-proxy classification.",
+                "description": "Deprecated. Always `false`; ignore it.",
                 "example": false
               },
               "provider": {
@@ -12620,7 +15659,7 @@
               "suspicious_network": {
                 "type": "boolean",
                 "deprecated": true,
-                "description": "Always `false` for sessions evaluated since July 30, 2026. The current IP intelligence source has no suspicious-network classification.",
+                "description": "Deprecated. Always `false`; ignore it.",
                 "example": false
               }
             },
@@ -12685,7 +15724,7 @@
                   }
                 ],
                 "deprecated": true,
-                "description": "Always `null` for sessions evaluated since July 30, 2026. The current IP intelligence source does not count clients behind an address.",
+                "description": "Deprecated. Always `null`; ignore it.",
                 "example": null
               }
             },
@@ -12789,7 +15828,7 @@
               "mismatch",
               "unknown"
             ],
-            "description": "The device's time zone (`device.locale.timezone`) against the IP address's. Time zones are compared by area, the part before the first slash: `America/New_York` and `America/Chicago` match, `Europe/Berlin` and `America/New_York` do not, and UTC matches only UTC. `unknown` when either time zone is missing.",
+            "description": "The device's time zone (`device.locale.timezone`) against the IP address's time zone: `match`, `mismatch`, or `unknown` when either time zone is missing.",
             "example": "match"
           },
           "language_region": {
@@ -12948,7 +15987,7 @@
               "hidden",
               "datacenter"
             ],
-            "description": "`elsewhere`: the device's own traffic came from another country than its IP address. `behind`: the device was found past a relay, VPN, or proxy, in the IP address's country. `ip`: a direct connection, so the IP address's location is the device's. `hidden`: something stands in front of the device and nothing showed past it. `datacenter`: the device's own address, or its direct one, belongs to a data center.",
+            "description": "`elsewhere`: Foil placed the device in another country than its IP address. `behind`: the device was found past a relay, VPN, or proxy, in the IP address's country. `ip`: a direct connection, so the IP address's location is the device's. `hidden`: something stands in front of the device and nothing showed past it. `datacenter`: the device's own address, or its direct one, belongs to a data center.",
             "example": "elsewhere"
           },
           "country_code": {
@@ -12964,7 +16003,7 @@
               "string",
               "null"
             ],
-            "description": "Null when `status` is `hidden`, or when only the device's DNS server placed it, since a DNS server names a country but not a city.",
+            "description": "Null when `status` is `hidden`, or when Foil could place only the country.",
             "example": "Vancouver"
           }
         },
@@ -13599,7 +16638,7 @@
               "boolean",
               "null"
             ],
-            "description": "`true` when Foil read its identifier back from IndexedDB, otherwise `null`. No probe tests IndexedDB directly, so this field is never `false`.",
+            "description": "`true` when IndexedDB was available to the SDK, otherwise `null`.",
             "example": true
           },
           "service_worker": {
@@ -13768,6 +16807,28 @@
                   "score": 18,
                   "verdict": "low"
                 }
+              },
+              "automation": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AutomationScore"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Whether a person or automation drove the session. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
+              },
+              "anomaly": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AnomalyScore"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "How unusual the device and network look. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
               }
             },
             "example": {
@@ -13942,8 +17003,13 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "description": "An opaque signal identifier.",
-                  "example": "E1"
+                  "deprecated": true,
+                  "description": "Deprecated. An internal identifier kept for compatibility. Use `signal`."
+                },
+                "signal": {
+                  "type": "string",
+                  "description": "The signal's public name, the same value as `signal` in the session detail's `signals_fired`. Absent on events created before this field was added.",
+                  "example": "webdriver_detected"
                 },
                 "category": {
                   "type": "string",
@@ -13951,7 +17017,8 @@
                 },
                 "confidence": {
                   "type": "string",
-                  "example": "exact"
+                  "example": "strong",
+                  "description": "The strength of the evidence, such as `definitive`, `strong`, `behavioral`, or `weak`."
                 },
                 "score": {
                   "type": "integer",
@@ -13968,8 +17035,9 @@
               },
               "example": {
                 "id": "E1",
+                "signal": "webdriver_detected",
                 "category": "environment",
-                "confidence": "exact",
+                "confidence": "strong",
                 "score": 60,
                 "role": "risk"
               }
@@ -13977,8 +17045,9 @@
             "example": [
               {
                 "id": "E1",
+                "signal": "webdriver_detected",
                 "category": "environment",
-                "confidence": "exact",
+                "confidence": "strong",
                 "score": 60,
                 "role": "risk"
               }
@@ -14085,8 +17154,9 @@
           "signals": [
             {
               "id": "E1",
+              "signal": "webdriver_detected",
               "category": "environment",
-              "confidence": "exact",
+              "confidence": "strong",
               "score": 60,
               "role": "risk"
             }
@@ -14160,8 +17230,9 @@
                 "signals": [
                   {
                     "id": "E1",
+                    "signal": "webdriver_detected",
                     "category": "environment",
-                    "confidence": "exact",
+                    "confidence": "strong",
                     "score": 60,
                     "role": "risk"
                   }
@@ -14237,8 +17308,9 @@
               "signals": [
                 {
                   "id": "E1",
+                  "signal": "webdriver_detected",
                   "category": "environment",
-                  "confidence": "exact",
+                  "confidence": "strong",
                   "score": 60,
                   "role": "risk"
                 }
@@ -14309,8 +17381,9 @@
             "signals": [
               {
                 "id": "E1",
+                "signal": "webdriver_detected",
                 "category": "environment",
-                "confidence": "exact",
+                "confidence": "strong",
                 "score": 60,
                 "role": "risk"
               }
@@ -14692,6 +17765,8 @@
               "type": "string",
               "enum": [
                 "*",
+                "feedback:read",
+                "feedback:write",
                 "sessions:list",
                 "sessions:read",
                 "sessions:update",
@@ -16162,8 +19237,9 @@
                   "signals": [
                     {
                       "id": "E1",
+                      "signal": "webdriver_detected",
                       "category": "environment",
-                      "confidence": "exact",
+                      "confidence": "strong",
                       "score": 60,
                       "role": "risk"
                     }
@@ -16239,8 +19315,9 @@
               "signals": [
                 {
                   "id": "E1",
+                  "signal": "webdriver_detected",
                   "category": "environment",
-                  "confidence": "exact",
+                  "confidence": "strong",
                   "score": 60,
                   "role": "risk"
                 }
@@ -16311,8 +19388,9 @@
             "signals": [
               {
                 "id": "E1",
+                "signal": "webdriver_detected",
                 "category": "environment",
-                "confidence": "exact",
+                "confidence": "strong",
                 "score": 60,
                 "role": "risk"
               }

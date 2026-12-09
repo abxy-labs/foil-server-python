@@ -21,6 +21,8 @@ class FoilApiError(Exception):
     field_errors: list[dict[str, Any]] = field(default_factory=list)
     docs_url: str | None = None
     body: Any = None
+    retry_after: int | None = None
+    """Seconds from the ``Retry-After`` header, or ``None`` when it is absent or not a non-negative integer."""
 
     def __str__(self) -> str:
         return self.message

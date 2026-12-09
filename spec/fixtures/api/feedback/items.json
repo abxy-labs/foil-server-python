@@ -1,0 +1,26 @@
+{
+  "data": [
+    {
+      "target": {
+        "session_id": "sid_87wfetm98myh9awj0dpt28a3kc"
+      },
+      "label": {
+        "name": "chargeback",
+        "polarity": "bad"
+      },
+      "id": "fbk_97e8358566314210b6dd17f936a8ff93",
+      "object": "feedback",
+      "batch_id": null,
+      "created_at": "2026-12-09T14:00:00Z",
+      "retracted_at": null,
+      "channel": "api"
+    }
+  ],
+  "meta": {
+    "request_id": "req_0123456789abcdef0123456789abcdef"
+  },
+  "pagination": {
+    "limit": 50,
+    "has_more": false
+  }
+}

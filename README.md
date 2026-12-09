@@ -48,6 +48,27 @@ client.sessions.attach_client_session("sid_123", "sess_123")
 client.sessions.clear_client_session("sid_123")
 ```
 
+### Evaluate a session
+
+Call `evaluate` from your server after your page or app sends you the Foil session ID. Foil waits up to `timeout_ms` milliseconds (default 5000, maximum 15000) for the result you ask for with `wait_for`: `"verdict"` (the default) waits for the decision, and `"fingerprint"` returns once the visitor fingerprint is known. You can save your own identifiers in the same call.
+
+```python
+evaluation = client.sessions.evaluate(
+    "sid_123",
+    wait_for="verdict",
+    timeout_ms=5000,
+    client_user_id="user_123",
+)
+
+if evaluation.status == "pending":
+    evaluation = client.sessions.evaluate("sid_123")
+
+if evaluation.decision is not None:
+    print(evaluation.decision.automation.verdict, evaluation.decision.anomaly.level)
+```
+
+When `status == "pending"`, the wait ended before the result was ready and `decision` can be `None`. Call `evaluate` again to keep waiting. For this call the client raises the read timeout to `timeout_ms` plus 10 seconds when that is longer than your configured `timeout`, so the request outlasts the wait. The call is not retried automatically.
+
 ### Sealed token verification
 
 ```python
@@ -59,10 +80,17 @@ result = safe_verify_foil_token(
 )
 
 if result.ok:
-    print(result.data.verdict, result.data.score)
+    decision = result.data.decision
+    print(decision.verdict, decision.risk_score)
+    if decision.automation is not None:
+        print(decision.automation.verdict, decision.automation.score)
+    if decision.anomaly is not None:
+        print(decision.anomaly.level, decision.anomaly.device.level, decision.anomaly.network.level)
 else:
     print(result.error)
 ```
+
+`decision.automation` and `decision.anomaly` are also on session detail (`session.decision` and each entry in `session.previous_decisions`), on `latest_decision` in the session list, and on fingerprint activity. Each is `None` if split scores are disabled for your organization or the score is unavailable for that decision. Only session detail's current `decision` and `evaluate` list the anomaly reasons on each side; elsewhere `reasons` is an empty list.
 
 ### Pagination
 
@@ -159,8 +187,25 @@ try:
     client.sessions.list(limit=999)
 except FoilApiError as error:
     print(error.status, error.code, error.message)
+    if error.status == 429 and error.retry_after is not None:
+        print(f"Retry in {error.retry_after} seconds")
 ```
+
+`error.retry_after` holds the `Retry-After` header in seconds, or `None` when the response has no such header or its value is not a whole number of seconds.
 
 ## Support
 
 If you need help integrating Foil, start with [usefoil.com/docs](https://usefoil.com/docs).
+
+### Feedback
+
+Use a secret key with `feedback:write` to submit and retract feedback or `feedback:read` to list and retrieve it.
+
+```python
+item = {"target": {"session_id": session_id}, "label": {"name": "reviewed"}, "external_id": "review-42"}
+feedback = client.feedback.create(item)
+page = client.feedback.list(session_id=session_id)
+client.feedback.retract(feedback.id)
+```
+
+Use `client.feedback.batches` to create, append to, list, get, or retract a batch. Each create or append accepts up to 10,000 items and 4 MiB. Supply an external ID per item when an append may be retried.

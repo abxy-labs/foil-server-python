@@ -113,6 +113,8 @@ The payload is aligned to the same public vocabulary as the Sessions API:
   - `phase`
   - `is_provisional`
   - `manipulation`
+  - `automation`: `null`, or an `AutomationScore` object from `openapi.json` with `verdict` and `score`
+  - `anomaly`: `null`, or an `AnomalyScore` object from `openapi.json` with `level`, `score`, `device` and `network`. Its sides carry no `reasons` in the token.
   - `evaluation_duration_ms`
   - `evaluated_at`
 - `request`
@@ -126,6 +128,12 @@ The payload is aligned to the same public vocabulary as the Sessions API:
   - `id`
   - `confidence`
   - `identified_at`
+- `signals[]`: empty unless raw signal access is enabled for the organization
+  - `signal`: the signal's public name, the same value as `signal` in the session detail's `signals_fired`
+  - `id`: deprecated, kept for compatibility; match on `signal`
+  - `category`
+  - `confidence`
+  - `score`
 - `score_breakdown`
   - `categories`
 - `attribution`
@@ -133,7 +141,7 @@ The payload is aligned to the same public vocabulary as the Sessions API:
     - `labels[]`: `kind`, `value`, `label`, `confidence`
     - `behaviors[]`: `channel`, `value`, `label`, `confidence`
 
-Every score and confidence in the payload is an integer from `0` to `100`: `decision.risk_score`, `visitor_fingerprint.confidence`, `signals[].score`, `score_breakdown.categories`, and the attribution confidences. Tokens issued before November 2026 carried attribution confidence as a number from `0` to `1` and had no `label` strings.
+Every score and confidence in the payload is an integer from `0` to `100`: `decision.risk_score`, `decision.automation.score`, `decision.anomaly.score` and its sides' scores, `visitor_fingerprint.confidence`, `signals[].score`, `score_breakdown.categories`, and the attribution confidences. Tokens issued before November 2026 carried attribution confidence as a number from `0` to `1` and had no `label` strings.
 
 Public SDKs should treat the payload as forward-compatible:
 
@@ -146,6 +154,6 @@ Golden vectors live under `fixtures/sealed-token/`:
 
 - `vector.v1.json`: a version `0x01` token with a human verdict
 - `vector.v2.json`: a version `0x02` token for two recipients, with a human verdict and no attribution
-- `vector.v2.bot.json`: a version `0x02` token with a bot verdict, attribution labels and behaviors
+- `vector.v2.bot.json`: a version `0x02` token with a bot verdict, automation and anomaly scores, attribution labels and behaviors
 
 Every language SDK must verify the shared vectors successfully and reject the invalid vectors it ships with. An SDK that types the payload must parse `vector.v2.bot.json` into its attribution type and read the confidences as integers.

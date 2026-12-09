@@ -7,7 +7,18 @@ import unittest
 import httpx
 
 from tests.test_helpers import load_fixture
-from foil_server import Foil
+from foil_server import (
+    AnomalyReason,
+    AnomalyScore,
+    AnomalySide,
+    AutomationScore,
+    DeviceCluster,
+    Foil,
+    Session,
+    SessionEmbed,
+    SessionEvaluation,
+)
+from foil_server.client import _evaluate_timeout, _parse_retry_after
 from foil_server.errors import FoilApiError, FoilConfigurationError
 
 
@@ -23,7 +34,81 @@ def json_response(
     )
 
 
+AUTOMATION_RAW = {"verdict": "bot", "score": 94}
+ANOMALY_WITH_REASONS_RAW = {
+    "level": "elevated",
+    "score": 71,
+    "device": {"level": "clean", "score": 3, "reasons": []},
+    "network": {"level": "elevated", "score": 71, "reasons": [{"key": "vpn", "label": "Routed through a VPN"}]},
+}
+ANOMALY_WITHOUT_REASONS_RAW = {
+    "level": "notice",
+    "score": 31,
+    "device": {"level": "clean", "score": 5},
+    "network": {"level": "notice", "score": 31},
+}
+AUTOMATION = AutomationScore(verdict="bot", score=94)
+ANOMALY_WITH_REASONS = AnomalyScore(
+    level="elevated",
+    score=71,
+    device=AnomalySide(level="clean", score=3, reasons=[]),
+    network=AnomalySide(level="elevated", score=71, reasons=[AnomalyReason(key="vpn", label="Routed through a VPN")]),
+)
+ANOMALY_WITHOUT_REASONS = AnomalyScore(
+    level="notice",
+    score=31,
+    device=AnomalySide(level="clean", score=5, reasons=[]),
+    network=AnomalySide(level="notice", score=31, reasons=[]),
+)
+
+
+def with_scores(decision: dict[str, object], mode: str, anomaly: dict[str, object]) -> dict[str, object]:
+    """Return a copy of a decision with the scores present, null, or absent."""
+    updated = {key: value for key, value in decision.items() if key not in ("automation", "anomaly")}
+    if mode == "present":
+        updated["automation"] = AUTOMATION_RAW
+        updated["anomaly"] = anomaly
+    elif mode == "null":
+        updated["automation"] = None
+        updated["anomaly"] = None
+    return updated
+
+
 class ClientTests(unittest.TestCase):
+    def test_feedback_items_and_batches(self) -> None:
+        expected = iter([
+            ("POST", "/v1/feedback", "item"),
+            ("GET", "/v1/feedback?include_retracted=true", "items"),
+            ("GET", "/v1/feedback/test%2Fid", "item"),
+            ("DELETE", "/v1/feedback/test%2Fid", "item-retracted"),
+            ("POST", "/v1/feedback/batches", "batch"),
+            ("POST", "/v1/feedback/batches/test%2Fid/items", "batch"),
+            ("GET", "/v1/feedback/batches?limit=1", "batches"),
+            ("GET", "/v1/feedback/batches/test%2Fid", "batch"),
+            ("DELETE", "/v1/feedback/batches/test%2Fid", "batch-retracted"),
+        ])
+        item = {"target": {"session_id": "s"}, "label": {"name": "reviewed"}}
+
+        def transport(request: httpx.Request) -> httpx.Response:
+            method, path, fixture = next(expected)
+            self.assertEqual((request.method, request.url.raw_path.decode()), (method, path))
+            if method == "POST":
+                self.assertEqual(json.loads(request.content), item if fixture == "item" else {"items": [item]})
+            return json_response(load_fixture(f"api/feedback/{fixture}.json"))
+
+        with Foil(secret_key="sk_test", transport=httpx.MockTransport(transport)) as api:
+            feedback = api.feedback
+            self.assertEqual(feedback.create(item).object, "feedback")
+            self.assertEqual(len(feedback.list(include_retracted=True).items), 1)
+            feedback.get("test/id")
+            self.assertIsNotNone(feedback.retract("test/id").retracted_at)
+            feedback.batches.create({"items": [item]})
+            feedback.batches.append("test/id", {"items": [item]})
+            self.assertFalse(feedback.batches.list(limit=1).has_more)
+            feedback.batches.get("test/id")
+            self.assertEqual(feedback.batches.retract("test/id").active_item_count, 0)
+        self.assertIsNone(next(expected, None))
+
     def test_env_secret_fallback(self) -> None:
         original = os.environ.get("FOIL_SECRET_KEY")
         os.environ["FOIL_SECRET_KEY"] = "sk_env_default"
@@ -413,6 +498,388 @@ class ClientTests(unittest.TestCase):
         finally:
             client.close()
 
+    def test_evaluate_sends_only_given_options(self) -> None:
+        fixture = load_fixture("api/sessions/evaluate-ready.json")
+        seen: list[tuple[str, str, str, object]] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(
+                (
+                    request.method,
+                    request.url.path,
+                    request.headers["Authorization"],
+                    json.loads(request.content.decode("utf-8")),
+                )
+            )
+            return json_response(fixture)
+
+        client = Foil(secret_key="sk_live_test", transport=httpx.MockTransport(handler))
+        try:
+            client.sessions.evaluate("sid_0123456789abcdefghjkmnpqrs")
+            client.sessions.evaluate(
+                "sid_0123456789abcdefghjkmnpqrs",
+                wait_for="fingerprint",
+                timeout_ms=0,
+                client_user_id="user_123",
+                client_application_id="app_123",
+                client_session_id="sess_123",
+            )
+            client.sessions.evaluate("sid_0123456789abcdefghjkmnpqrs", client_session_id="sess_123")
+            path = "/v1/sessions/sid_0123456789abcdefghjkmnpqrs/evaluate"
+            self.assertEqual(
+                seen,
+                [
+                    ("POST", path, "Bearer sk_live_test", {}),
+                    (
+                        "POST",
+                        path,
+                        "Bearer sk_live_test",
+                        {
+                            "wait_for": "fingerprint",
+                            "timeout_ms": 0,
+                            "client_user_id": "user_123",
+                            "client_application_id": "app_123",
+                            "client_session_id": "sess_123",
+                        },
+                    ),
+                    ("POST", path, "Bearer sk_live_test", {"client_session_id": "sess_123"}),
+                ],
+            )
+        finally:
+            client.close()
+
+    def test_evaluate_url_encodes_session_id(self) -> None:
+        fixture = load_fixture("api/sessions/evaluate-ready.json")
+        seen_paths: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen_paths.append(request.url.raw_path.decode("ascii"))
+            return json_response(fixture)
+
+        client = Foil(secret_key="sk_live_test", transport=httpx.MockTransport(handler))
+        try:
+            client.sessions.evaluate("sid/../x?y")
+            self.assertEqual(seen_paths, ["/v1/sessions/sid%2F..%2Fx%3Fy/evaluate"])
+        finally:
+            client.close()
+
+    def test_evaluate_parses_ready_session(self) -> None:
+        fixture = load_fixture("api/sessions/evaluate-ready.json")
+        client = Foil(secret_key="sk_live_test", transport=httpx.MockTransport(lambda _request: json_response(fixture)))
+        try:
+            evaluation = client.sessions.evaluate("sid_0123456789abcdefghjkmnpqrs")
+            self.assertIsInstance(evaluation, SessionEvaluation)
+            self.assertIsInstance(evaluation, Session)
+            self.assertEqual(evaluation.status, "ready")
+            self.assertEqual(evaluation.session_id, "sid_0123456789abcdefghjkmnpqrs")
+            self.assertEqual(evaluation.created_at, "2026-03-24T20:00:00.000Z")
+            self.assertEqual(evaluation.client_user_id, "user_123")
+            self.assertEqual(evaluation.client_application_id, "app_123")
+            self.assertEqual(evaluation.client_session_id, "sess_123")
+            self.assertEqual(evaluation.visitor_fingerprint["id"], "vid_456789abcdefghjkmnpqrstvwx")
+            self.assertEqual(
+                evaluation.device_cluster,
+                DeviceCluster(
+                    object="device_cluster",
+                    id="dcl_7cyvmdfjs3rzznf8m65v3bv51m",
+                    confidence=88,
+                    matched_by="fingerprint",
+                ),
+            )
+            decision = evaluation.decision
+            assert decision is not None
+            self.assertEqual(decision.event_id, "evt_23456789abcdefghjkmnpqrstv")
+            self.assertEqual(decision.phase, "behavioral")
+            self.assertFalse(decision.is_provisional)
+            self.assertEqual(decision.automation, AutomationScore(verdict="bot", score=94))
+            self.assertEqual(decision.anomaly.level, "elevated")
+            self.assertEqual(decision.anomaly.score, 71)
+            self.assertEqual(
+                decision.anomaly.device,
+                AnomalySide(
+                    level="elevated",
+                    score=71,
+                    reasons=[AnomalyReason(key="tampering", label="Browser or app surfaces were modified")],
+                ),
+            )
+            self.assertEqual(decision.anomaly.network, AnomalySide(level="clean", score=4, reasons=[]))
+            self.assertEqual(decision.evaluated_at, "2026-03-24T20:00:05.000Z")
+            self.assertEqual(evaluation.attribution["labels"][0]["value"], "automation")
+            self.assertEqual(evaluation.web_bot_auth, {"status": "verified", "domain": "browserless.io"})
+            self.assertEqual(len(evaluation.highlights), 5)
+            self.assertEqual(evaluation.runtime_integrity["tampering"], "high_risk")
+            self.assertEqual(evaluation.network["ip_address"], "203.0.113.9")
+            self.assertEqual(evaluation.connection_fingerprint["ja4"]["product"], "edge")
+            assert evaluation.request is not None
+            self.assertEqual(evaluation.request.url, "https://example.com/signup")
+            self.assertEqual(evaluation.browser["name"], "Chromium")
+            self.assertEqual(evaluation.device["form_factor"], "desktop")
+            self.assertEqual(
+                evaluation.embed,
+                SessionEmbed(
+                    frame_depth=0,
+                    frame_type="top",
+                    cross_origin_parent=False,
+                    sandbox_flags=None,
+                    frame_element_accessible=True,
+                    host_env="browser",
+                    host_app_hint=None,
+                    ancestor_origin=None,
+                ),
+            )
+            self.assertEqual(
+                [item["signal"] for item in evaluation.signals_fired],
+                [
+                    "webdriver_detected",
+                    "anti_detect_browser_indicators",
+                    "software_rendered_graphics_path",
+                    "virtualization_indicators",
+                ],
+            )
+        finally:
+            client.close()
+
+    def test_evaluate_parses_pending_session(self) -> None:
+        fixture = load_fixture("api/sessions/evaluate-pending.json")
+        client = Foil(secret_key="sk_live_test", transport=httpx.MockTransport(lambda _request: json_response(fixture)))
+        try:
+            evaluation = client.sessions.evaluate("sid_0123456789abcdefghjkmnpqrs", timeout_ms=0)
+            self.assertEqual(evaluation.status, "pending")
+            self.assertEqual(evaluation.session_id, "sid_0123456789abcdefghjkmnpqrs")
+            self.assertEqual(evaluation.client_session_id, "sess_123")
+            self.assertIsNone(evaluation.decision)
+            self.assertIsNone(evaluation.visitor_fingerprint)
+            self.assertIsNone(evaluation.device_cluster)
+            self.assertIsNone(evaluation.attribution)
+            self.assertIsNone(evaluation.web_bot_auth)
+            self.assertIsNone(evaluation.runtime_integrity)
+            self.assertIsNone(evaluation.network)
+            self.assertIsNone(evaluation.connection_fingerprint)
+            self.assertIsNone(evaluation.request)
+            self.assertIsNone(evaluation.browser)
+            self.assertIsNone(evaluation.device)
+            self.assertIsNone(evaluation.embed)
+            self.assertEqual(evaluation.highlights, [])
+            self.assertEqual(evaluation.signals_fired, [])
+        finally:
+            client.close()
+
+    def test_evaluate_treats_missing_anomaly_reasons_as_empty(self) -> None:
+        fixture = load_fixture("api/sessions/evaluate-ready.json")
+        anomaly = fixture["data"]["decision"]["anomaly"]
+        del anomaly["device"]["reasons"]
+        del anomaly["network"]["reasons"]
+        client = Foil(secret_key="sk_live_test", transport=httpx.MockTransport(lambda _request: json_response(fixture)))
+        try:
+            decision = client.sessions.evaluate("sid_0123456789abcdefghjkmnpqrs").decision
+            assert decision is not None
+            self.assertEqual(decision.anomaly.device.reasons, [])
+            self.assertEqual(decision.anomaly.network.reasons, [])
+        finally:
+            client.close()
+
+    def test_evaluate_extends_the_request_timeout_past_the_wait(self) -> None:
+        evaluate_fixture = load_fixture("api/sessions/evaluate-ready.json")
+        detail_fixture = load_fixture("api/sessions/detail.json")
+        seen_timeouts: list[tuple[str, dict[str, float | None]]] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen_timeouts.append((request.url.path, dict(request.extensions["timeout"])))
+            if request.url.path.endswith("/evaluate"):
+                return json_response(evaluate_fixture)
+            return json_response(detail_fixture)
+
+        client = Foil(secret_key="sk_live_test", timeout=2.0, transport=httpx.MockTransport(handler))
+        try:
+            client.sessions.evaluate("sid_0123456789abcdefghjkmnpqrs")
+            client.sessions.evaluate("sid_0123456789abcdefghjkmnpqrs", timeout_ms=15000)
+            client.sessions.evaluate("sid_0123456789abcdefghjkmnpqrs", timeout_ms=0)
+            client.sessions.get("sid_0123456789abcdefghjkmnpqrs")
+            self.assertEqual([timeouts["read"] for _path, timeouts in seen_timeouts], [15.0, 25.0, 10.0, 2.0])
+            self.assertEqual(
+                seen_timeouts[0][1],
+                {"connect": 2.0, "read": 15.0, "write": 2.0, "pool": 2.0},
+            )
+            self.assertEqual(seen_timeouts[3][0], "/v1/sessions/sid_0123456789abcdefghjkmnpqrs")
+        finally:
+            client.close()
+
+        long_client = Foil(secret_key="sk_live_test", timeout=60.0, transport=httpx.MockTransport(handler))
+        try:
+            seen_timeouts.clear()
+            long_client.sessions.evaluate("sid_0123456789abcdefghjkmnpqrs", timeout_ms=15000)
+            self.assertEqual(seen_timeouts[0][1]["read"], 60.0)
+        finally:
+            long_client.close()
+
+    def test_evaluate_timeout_keeps_unbounded_phases(self) -> None:
+        extended = _evaluate_timeout(httpx.Timeout(3.0, read=None), 1000)
+        self.assertEqual(extended.connect, 3.0)
+        self.assertIsNone(extended.read)
+        self.assertEqual(extended.write, 3.0)
+        self.assertEqual(extended.pool, 3.0)
+
+    def test_evaluate_rate_limit_error_is_parsed(self) -> None:
+        fixture = load_fixture("errors/rate-limited.json")
+        error = fixture["error"]
+        calls: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            calls.append(request.url.path)
+            return json_response(
+                fixture,
+                status_code=429,
+                headers={"x-request-id": str(error["request_id"]), "Retry-After": "2"},
+            )
+
+        client = Foil(secret_key="sk_live_test", transport=httpx.MockTransport(handler))
+        try:
+            with self.assertRaises(FoilApiError) as exc:
+                client.sessions.evaluate("sid_0123456789abcdefghjkmnpqrs", client_user_id="user_123")
+            self.assertEqual(exc.exception.status, 429)
+            self.assertEqual(exc.exception.code, "rate_limit.exceeded")
+            self.assertEqual(exc.exception.request_id, error["request_id"])
+            self.assertEqual(exc.exception.docs_url, error["docs_url"])
+            self.assertEqual(exc.exception.retry_after, 2)
+            self.assertEqual(len(calls), 1)
+        finally:
+            client.close()
+
+    def test_session_detail_decisions_carry_scores(self) -> None:
+        base = load_fixture("api/sessions/detail.json")
+        for mode in ("present", "null", "absent"):
+            with self.subTest(mode=mode):
+                fixture = json.loads(json.dumps(base))
+                data = fixture["data"]
+                data["decision"] = with_scores(data["decision"], mode, ANOMALY_WITH_REASONS_RAW)
+                data["previous_decisions"] = [
+                    with_scores(item, mode, ANOMALY_WITHOUT_REASONS_RAW) for item in data["previous_decisions"]
+                ]
+                client = Foil(
+                    secret_key="sk_live_test",
+                    transport=httpx.MockTransport(lambda _request, body=fixture: json_response(body)),
+                )
+                try:
+                    for session in (
+                        client.sessions.get("sid_0123456789abcdefghjkmnpqrs"),
+                        client.sessions.attach_client_user("sid_0123456789abcdefghjkmnpqrs", "user_123"),
+                    ):
+                        current = session.decision
+                        previous = session.previous_decisions[0]
+                        self.assertEqual(current.automation_status, "automated")
+                        self.assertEqual(previous.risk_score, 41)
+                        if mode == "present":
+                            self.assertEqual(current.automation, AUTOMATION)
+                            self.assertEqual(current.anomaly, ANOMALY_WITH_REASONS)
+                            self.assertEqual(previous.automation, AUTOMATION)
+                            self.assertEqual(previous.anomaly, ANOMALY_WITHOUT_REASONS)
+                        else:
+                            self.assertIsNone(current.automation)
+                            self.assertIsNone(current.anomaly)
+                            self.assertIsNone(previous.automation)
+                            self.assertIsNone(previous.anomaly)
+                finally:
+                    client.close()
+
+    def test_session_list_latest_decision_carries_scores(self) -> None:
+        base = load_fixture("api/sessions/list.json")
+        for mode in ("present", "null", "absent"):
+            with self.subTest(mode=mode):
+                fixture = json.loads(json.dumps(base))
+                item = fixture["data"][0]
+                item["latest_decision"] = with_scores(item["latest_decision"], mode, ANOMALY_WITHOUT_REASONS_RAW)
+                client = Foil(
+                    secret_key="sk_live_test",
+                    transport=httpx.MockTransport(lambda _request, body=fixture: json_response(body)),
+                )
+                try:
+                    decision = client.sessions.list().items[0].latest_decision
+                    self.assertEqual(decision.verdict, "human")
+                    if mode == "present":
+                        self.assertEqual(decision.automation, AUTOMATION)
+                        self.assertEqual(decision.anomaly, ANOMALY_WITHOUT_REASONS)
+                    else:
+                        self.assertIsNone(decision.automation)
+                        self.assertIsNone(decision.anomaly)
+                finally:
+                    client.close()
+
+    def test_fingerprint_activity_decision_carries_scores(self) -> None:
+        base = load_fixture("api/fingerprints/detail.json")
+        for mode in ("present", "null", "absent"):
+            with self.subTest(mode=mode):
+                fixture = json.loads(json.dumps(base))
+                item = fixture["data"]["activity"]["sessions"][0]
+                item["decision"] = with_scores(item["decision"], mode, ANOMALY_WITHOUT_REASONS_RAW)
+                client = Foil(
+                    secret_key="sk_live_test",
+                    transport=httpx.MockTransport(lambda _request, body=fixture: json_response(body)),
+                )
+                try:
+                    detail = client.fingerprints.get("vid_456789abcdefghjkmnpqrstvwx")
+                    decision = detail.activity.sessions[0].decision
+                    self.assertEqual(decision.risk_score, 9)
+                    if mode == "present":
+                        self.assertEqual(decision.automation, AUTOMATION)
+                        self.assertEqual(decision.anomaly, ANOMALY_WITHOUT_REASONS)
+                    else:
+                        self.assertIsNone(decision.automation)
+                        self.assertIsNone(decision.anomaly)
+                finally:
+                    client.close()
+
+    def test_api_error_exposes_retry_after(self) -> None:
+        fixture = load_fixture("errors/rate-limited.json")
+        cases: list[tuple[dict[str, str], int | None]] = [
+            ({"Retry-After": "2"}, 2),
+            ({"Retry-After": "0"}, 0),
+            ({}, None),
+            ({"Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT"}, None),
+            ({"Retry-After": "-1"}, None),
+            ({"Retry-After": "1.5"}, None),
+        ]
+        for headers, expected in cases:
+            with self.subTest(headers=headers):
+                client = Foil(
+                    secret_key="sk_live_test",
+                    transport=httpx.MockTransport(
+                        lambda _request, extra=headers: json_response(fixture, status_code=429, headers=extra)
+                    ),
+                )
+                try:
+                    with self.assertRaises(FoilApiError) as exc:
+                        client.sessions.list()
+                    self.assertEqual(exc.exception.status, 429)
+                    self.assertEqual(exc.exception.retry_after, expected)
+                finally:
+                    client.close()
+
+        client = Foil(
+            secret_key="sk_live_test",
+            transport=httpx.MockTransport(
+                lambda _request: httpx.Response(status_code=429, headers={"Retry-After": "7"}, text="slow down")
+            ),
+        )
+        try:
+            with self.assertRaises(FoilApiError) as exc:
+                client.sessions.list()
+            self.assertEqual(exc.exception.code, "request.failed")
+            self.assertEqual(exc.exception.retry_after, 7)
+        finally:
+            client.close()
+
+    def test_parse_retry_after_accepts_only_non_negative_integers(self) -> None:
+        self.assertEqual(_parse_retry_after("2"), 2)
+        self.assertEqual(_parse_retry_after(" 30 "), 30)
+        for value in (None, "", "+2", "2_0", "1e3", "\u0662", "abc"):
+            with self.subTest(value=value):
+                self.assertIsNone(_parse_retry_after(value))
+
+    def test_api_error_constructor_defaults_retry_after(self) -> None:
+        error = FoilApiError(429, "rate_limit.exceeded", "Too many requests")
+        self.assertIsNone(error.retry_after)
+        self.assertEqual(str(error), "Too many requests")
+
     def test_validation_errors_are_parsed(self) -> None:
         fixture = load_fixture("errors/validation-error.json")
         self._assert_api_error_fixture(fixture, expected_field_errors=True)
@@ -447,5 +914,6 @@ class ClientTests(unittest.TestCase):
             self.assertEqual(exc.exception.request_id, error["request_id"])
             self.assertEqual(exc.exception.docs_url, error.get("docs_url"))
             self.assertEqual(bool(exc.exception.field_errors), expected_field_errors)
+            self.assertIsNone(exc.exception.retry_after)
         finally:
             client.close()
