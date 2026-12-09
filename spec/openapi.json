@@ -2123,6 +2123,11 @@
           "Sessions"
         ],
         "operationId": "evaluateSession",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Evaluate a session",
         "description": "Returns the session with its decision, waiting up to `timeout_ms` for it. Call it from your server after the page or app sends you the Foil session ID. If the wait ends before the result is ready, the response has `status: \"pending\"` and you can call again.\n\nYou can set `client_user_id`, `client_application_id` and `client_session_id` in the same call. They are saved before the wait starts, so a `pending` response keeps them.\n\nRequires the `sessions:read` secret-key scope, and `sessions:update` when you send a client identifier. Each session counts once toward your plan's usage, however many times you evaluate it. Set your HTTP client's timeout above `timeout_ms`.",
         "parameters": [
@@ -7317,7 +7322,7 @@
                 "type": "null"
               }
             ],
-            "description": "Whether a person or automation drove the session. `null` when Foil stored no automation score for this decision."
+            "description": "Whether a person or automation drove the session. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
           },
           "anomaly": {
             "anyOf": [
@@ -7328,7 +7333,7 @@
                 "type": "null"
               }
             ],
-            "description": "How unusual the device and network look. `null` when Foil stored no anomaly score for this decision."
+            "description": "How unusual the device and network look. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
           },
           "evaluation_duration_ms": {
             "anyOf": [
@@ -12025,7 +12030,7 @@
                 "type": "null"
               }
             ],
-            "description": "Whether a person or automation drove the session. `null` when Foil stored no automation score for this decision."
+            "description": "Whether a person or automation drove the session. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
           },
           "anomaly": {
             "anyOf": [
@@ -12036,7 +12041,7 @@
                 "type": "null"
               }
             ],
-            "description": "How unusual the device and network look. `null` when Foil stored no anomaly score for this decision."
+            "description": "How unusual the device and network look. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
           },
           "evaluated_at": {
             "type": "string",
@@ -16809,7 +16814,7 @@
                     "type": "null"
                   }
                 ],
-                "description": "Whether a person or automation drove the session. `null` when Foil stored no automation score for this decision."
+                "description": "Whether a person or automation drove the session. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
               },
               "anomaly": {
                 "anyOf": [
@@ -16820,7 +16825,7 @@
                     "type": "null"
                   }
                 ],
-                "description": "How unusual the device and network look. `null` when Foil stored no anomaly score for this decision."
+                "description": "How unusual the device and network look. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
               }
             },
             "example": {
