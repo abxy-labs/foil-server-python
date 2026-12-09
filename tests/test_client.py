@@ -695,10 +695,10 @@ class ClientTests(unittest.TestCase):
             client.sessions.evaluate("sid_0123456789abcdefghjkmnpqrs", timeout_ms=15000)
             client.sessions.evaluate("sid_0123456789abcdefghjkmnpqrs", timeout_ms=0)
             client.sessions.get("sid_0123456789abcdefghjkmnpqrs")
-            self.assertEqual([timeouts["read"] for _path, timeouts in seen_timeouts], [10.0, 20.0, 5.0, 2.0])
+            self.assertEqual([timeouts["read"] for _path, timeouts in seen_timeouts], [15.0, 25.0, 10.0, 2.0])
             self.assertEqual(
                 seen_timeouts[0][1],
-                {"connect": 10.0, "read": 10.0, "write": 10.0, "pool": 10.0},
+                {"connect": 2.0, "read": 15.0, "write": 2.0, "pool": 2.0},
             )
             self.assertEqual(seen_timeouts[3][0], "/v1/sessions/sid_0123456789abcdefghjkmnpqrs")
         finally:
@@ -714,10 +714,10 @@ class ClientTests(unittest.TestCase):
 
     def test_evaluate_timeout_keeps_unbounded_phases(self) -> None:
         extended = _evaluate_timeout(httpx.Timeout(3.0, read=None), 1000)
-        self.assertEqual(extended.connect, 6.0)
+        self.assertEqual(extended.connect, 3.0)
         self.assertIsNone(extended.read)
-        self.assertEqual(extended.write, 6.0)
-        self.assertEqual(extended.pool, 6.0)
+        self.assertEqual(extended.write, 3.0)
+        self.assertEqual(extended.pool, 3.0)
 
     def test_evaluate_rate_limit_error_is_parsed(self) -> None:
         fixture = load_fixture("errors/rate-limited.json")

@@ -31,9 +31,9 @@ class Decision:
     evaluation_duration_ms: int | None
     evaluated_at: str
     automation: AutomationScore | None = None
-    """Whether a person or automation drove the session. ``None`` when Foil stored no automation score."""
+    """Whether a person or automation drove the session. ``None`` when split scores are disabled for your organization or the automation score is unavailable."""
     anomaly: AnomalyScore | None = None
-    """How unusual the device and network look. ``None`` when Foil stored no anomaly score.
+    """How unusual the device and network look. ``None`` when split scores are disabled for your organization or the anomaly score is unavailable.
 
     Its sides carry no reasons here, so ``reasons`` is an empty list.
     """
@@ -72,9 +72,9 @@ class SessionDecision:
     decision_status: str
     evaluated_at: str
     automation: AutomationScore | None = None
-    """Whether a person or automation drove the session. ``None`` when Foil stored no automation score."""
+    """Whether a person or automation drove the session. ``None`` when split scores are disabled for your organization or the automation score is unavailable."""
     anomaly: AnomalyScore | None = None
-    """How unusual the device and network look. ``None`` when Foil stored no anomaly score.
+    """How unusual the device and network look. ``None`` when split scores are disabled for your organization or the anomaly score is unavailable.
 
     Only the current ``decision`` lists reasons on each side; in ``previous_decisions`` they are empty lists.
     """

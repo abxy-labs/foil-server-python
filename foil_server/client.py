@@ -55,7 +55,7 @@ from .types import (
 DEFAULT_BASE_URL = "https://api.usefoil.com"
 DEFAULT_TIMEOUT = 30.0
 DEFAULT_EVALUATE_TIMEOUT_MS = 5000
-EVALUATE_TIMEOUT_HEADROOM_MS = 5000
+EVALUATE_TIMEOUT_HEADROOM_MS = 10_000
 SDK_CLIENT_HEADER = "foil-server-python/0.1.0"
 
 
@@ -252,22 +252,14 @@ def _parse_session_evaluation(data: dict[str, Any]) -> SessionEvaluation:
 
 
 def _evaluate_timeout(configured: httpx.Timeout, timeout_ms: int | None) -> httpx.Timeout:
-    """Return a per-request timeout that outlasts the server's long-poll.
-
-    Each phase gets the larger of the configured value and the wait plus headroom.
-    A phase with no timeout (``None``) already outlasts any wait and stays ``None``.
-    """
+    """Extend only the response read timeout, preserving unbounded reads."""
     wait_ms = timeout_ms if timeout_ms is not None else DEFAULT_EVALUATE_TIMEOUT_MS
     minimum = (wait_ms + EVALUATE_TIMEOUT_HEADROOM_MS) / 1000
-
-    def extend(value: float | None) -> float | None:
-        return None if value is None else max(value, minimum)
-
     return httpx.Timeout(
-        connect=extend(configured.connect),
-        read=extend(configured.read),
-        write=extend(configured.write),
-        pool=extend(configured.pool),
+        connect=configured.connect,
+        read=None if configured.read is None else max(configured.read, minimum),
+        write=configured.write,
+        pool=configured.pool,
     )
 
 

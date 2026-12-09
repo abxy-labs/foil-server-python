@@ -67,7 +67,7 @@ if evaluation.decision is not None:
     print(evaluation.decision.automation.verdict, evaluation.decision.anomaly.level)
 ```
 
-When `status == "pending"`, the wait ended before the result was ready and `decision` can be `None`. Call `evaluate` again to keep waiting. For this call the client raises the HTTP timeout to `timeout_ms` plus five seconds when that is longer than your configured `timeout`, so the request outlasts the wait. The call is not retried automatically.
+When `status == "pending"`, the wait ended before the result was ready and `decision` can be `None`. Call `evaluate` again to keep waiting. For this call the client raises the read timeout to `timeout_ms` plus 10 seconds when that is longer than your configured `timeout`, so the request outlasts the wait. The call is not retried automatically.
 
 ### Sealed token verification
 
@@ -90,7 +90,7 @@ else:
     print(result.error)
 ```
 
-`decision.automation` and `decision.anomaly` are also on session detail (`session.decision` and each entry in `session.previous_decisions`), on `latest_decision` in the session list, and on fingerprint activity. Each is `None` when Foil stored no score for that decision. Only session detail's current `decision` and `evaluate` list the anomaly reasons on each side; elsewhere `reasons` is an empty list.
+`decision.automation` and `decision.anomaly` are also on session detail (`session.decision` and each entry in `session.previous_decisions`), on `latest_decision` in the session list, and on fingerprint activity. Each is `None` if split scores are disabled for your organization or the score is unavailable for that decision. Only session detail's current `decision` and `evaluate` list the anomaly reasons on each side; elsewhere `reasons` is an empty list.
 
 ### Pagination
 

@@ -2129,7 +2129,7 @@
           }
         ],
         "summary": "Evaluate a session",
-        "description": "Returns the session with its decision, waiting up to `timeout_ms` for it. Call it from your server after the page or app sends you the Foil session ID. If the wait ends before the result is ready, the response has `status: \"pending\"` and you can call again.\n\nYou can set `client_user_id`, `client_application_id` and `client_session_id` in the same call. They are saved before the wait starts, so a `pending` response keeps them.\n\nRequires the `sessions:read` secret-key scope, and `sessions:update` when you send a client identifier. Each session counts once toward your plan's usage, however many times you evaluate it. Set your HTTP client's timeout above `timeout_ms`.",
+        "description": "Returns the session with its decision, waiting up to `timeout_ms` for it. Call it from your server after the page or app sends you the Foil session ID. If the wait ends before the result is ready, the response has `status: \"pending\"` and you can call again.\n\nYou can set `client_user_id`, `client_application_id` and `client_session_id` in the same call. They are saved before the wait starts, so a `pending` response keeps them.\n\nRequires the `sessions:read` secret-key scope, and `sessions:update` when you send a client identifier. Each session counts once toward your plan's usage, however many times you evaluate it. Set your HTTP client's timeout to at least `timeout_ms` plus 10 seconds to allow for processing and network time.",
         "parameters": [
           {
             "name": "sessionId",
@@ -2148,11 +2148,9 @@
               "schema": {
                 "$ref": "#/components/schemas/SessionEvaluateRequest",
                 "example": {
-                  "wait_for": "fingerprint",
-                  "timeout_ms": 1,
-                  "client_user_id": "user_123",
-                  "client_application_id": "app_123",
-                  "client_session_id": "sess_123"
+                  "wait_for": "verdict",
+                  "timeout_ms": 5000,
+                  "client_user_id": "user_123"
                 }
               }
             }
@@ -6280,7 +6278,7 @@
             "items": {
               "$ref": "#/components/schemas/AnomalyReason"
             },
-            "description": "Why this side is raised. Empty when its level is `clean`.",
+            "description": "Present on the current session-detail decision and on scored evaluate responses. A clean side has an empty list. Other decision surfaces omit this field.",
             "example": []
           }
         },
@@ -14017,6 +14015,11 @@
             "maxLength": 256,
             "description": "Your identifier for the session, checkout or visit in your own system. Saved before the wait starts. `null` clears it. Requires the `sessions:update` scope."
           }
+        },
+        "example": {
+          "wait_for": "verdict",
+          "timeout_ms": 5000,
+          "client_user_id": "user_123"
         }
       },
       "SessionEvaluation": {
