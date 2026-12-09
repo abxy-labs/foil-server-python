@@ -9,7 +9,7 @@ import zlib
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from foil_server import safe_verify_foil_token, verify_foil_token
+from foil_server import AnomalyScore, AnomalySide, AutomationScore, safe_verify_foil_token, verify_foil_token
 from foil_server.errors import FoilConfigurationError, FoilTokenVerificationError
 from tests.test_helpers import load_fixture
 
@@ -57,6 +57,40 @@ class SealedTokenTests(unittest.TestCase):
         for entry in entries:
             self.assertIs(type(entry["confidence"]), int)
             self.assertTrue(0 <= entry["confidence"] <= 100)
+
+    def test_bot_vector_decision_carries_automation_and_anomaly_scores(self) -> None:
+        fixture = load_fixture("sealed-token/vector.v2.bot.json")
+        verified = verify_foil_token(fixture["token"], fixture["secretKeys"][0])
+        self.assertEqual(verified.decision.verdict, "bot")
+        self.assertEqual(verified.decision.automation, AutomationScore(verdict="bot", score=97))
+        self.assertEqual(
+            verified.decision.anomaly,
+            AnomalyScore(
+                level="elevated",
+                score=72,
+                device=AnomalySide(level="elevated", score=72, reasons=[]),
+                network=AnomalySide(level="notice", score=31, reasons=[]),
+            ),
+        )
+
+    def test_older_vectors_have_no_automation_or_anomaly_scores(self) -> None:
+        for name, secret_field in (("sealed-token/vector.v1.json", "secretKey"), ("sealed-token/vector.v2.json", "secretKeys")):
+            with self.subTest(name=name):
+                fixture = load_fixture(name)
+                secret = fixture[secret_field]
+                verified = verify_foil_token(fixture["token"], secret[0] if isinstance(secret, list) else secret)
+                self.assertNotIn("automation", fixture["payload"]["decision"])
+                self.assertIsNone(verified.decision.automation)
+                self.assertIsNone(verified.decision.anomaly)
+
+    def test_null_scores_in_payload_parse_as_none(self) -> None:
+        payload = json.loads(json.dumps(load_fixture("sealed-token/vector.v2.bot.json")["payload"]))
+        payload["decision"]["automation"] = None
+        payload["decision"]["anomaly"] = None
+        verified = verify_foil_token(seal_legacy_token(payload, CAP_TEST_SECRET), CAP_TEST_SECRET)
+        self.assertEqual(verified.raw, payload)
+        self.assertIsNone(verified.decision.automation)
+        self.assertIsNone(verified.decision.anomaly)
 
     def test_invalid_token_returns_failure_result(self) -> None:
         fixture = load_fixture("sealed-token/invalid.json")

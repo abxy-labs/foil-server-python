@@ -13,7 +13,8 @@ It defines:
 
 Server SDKs include only customer-facing APIs:
 
-- `/v1/sessions`
+- `/v1/feedback` and `/v1/feedback/batches`
+- `/v1/sessions` and `/v1/sessions/:sessionId/evaluate`
 - `/v1/fingerprints`
 - `/v1/organizations`
 - `/v1/organizations/:organizationId/api-keys`
@@ -31,7 +32,11 @@ Server SDKs do **not** include:
 
 Every server SDK should expose these top-level capabilities:
 
+- Feedback
+  - create, list, get, and retract individual submissions
+  - create, append to, list, get, and retract batches
 - Sessions
+  - evaluate
   - list
   - get
   - iterator / auto-pagination helper

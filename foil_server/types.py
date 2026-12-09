@@ -30,6 +30,13 @@ class Decision:
     manipulation: DecisionManipulation | None
     evaluation_duration_ms: int | None
     evaluated_at: str
+    automation: AutomationScore | None = None
+    """Whether a person or automation drove the session. ``None`` when Foil stored no automation score."""
+    anomaly: AnomalyScore | None = None
+    """How unusual the device and network look. ``None`` when Foil stored no anomaly score.
+
+    Its sides carry no reasons here, so ``reasons`` is an empty list.
+    """
 
 
 @dataclass(frozen=True)
@@ -64,6 +71,120 @@ class SessionDecision:
     evaluation_phase: str | None
     decision_status: str
     evaluated_at: str
+    automation: AutomationScore | None = None
+    """Whether a person or automation drove the session. ``None`` when Foil stored no automation score."""
+    anomaly: AnomalyScore | None = None
+    """How unusual the device and network look. ``None`` when Foil stored no anomaly score.
+
+    Only the current ``decision`` lists reasons on each side; in ``previous_decisions`` they are empty lists.
+    """
+
+
+@dataclass(frozen=True)
+class AutomationScore:
+    """Whether a person or automation drove the session."""
+
+    verdict: str
+    """``"bot"``, ``"human"`` or ``"inconclusive"``."""
+    score: int
+    """How strongly the evidence points to automation, from 0 to 100."""
+
+
+@dataclass(frozen=True)
+class AnomalyReason:
+    key: str
+    label: str
+
+
+@dataclass(frozen=True)
+class AnomalySide:
+    level: str
+    """``"clean"``, ``"notice"``, ``"elevated"`` or ``"high_risk"``."""
+    score: int
+    reasons: list[AnomalyReason]
+
+
+@dataclass(frozen=True)
+class AnomalyScore:
+    """How unusual the device and network look, whoever drove the session."""
+
+    level: str
+    """``"clean"``, ``"notice"``, ``"elevated"`` or ``"high_risk"``."""
+    score: int
+    device: AnomalySide
+    network: AnomalySide
+
+
+@dataclass(frozen=True)
+class SessionEvaluationDecision:
+    event_id: str
+    phase: str | None
+    """``"snapshot"``, ``"behavioral"`` or ``None``."""
+    is_provisional: bool
+    automation: AutomationScore
+    anomaly: AnomalyScore
+    evaluated_at: str
+
+
+@dataclass(frozen=True)
+class DeviceCluster:
+    """The physical device Foil links this session to, across browsers and visitor fingerprints."""
+
+    object: str
+    id: str
+    confidence: int
+    matched_by: str | None
+    """``"visitor_membership"``, ``"fingerprint"``, ``"new"`` or ``None``."""
+
+
+@dataclass(frozen=True)
+class SessionEmbed:
+    """Where the page that ran the Foil agent was embedded."""
+
+    frame_depth: int
+    frame_type: str
+    """``"top"``, ``"iframe"`` or ``"nested-iframe"``."""
+    cross_origin_parent: bool
+    sandbox_flags: str | None
+    frame_element_accessible: bool
+    host_env: str
+    """For example ``"browser"``, ``"android-webview"``, ``"ios-webview"``, ``"electron"`` or ``"unknown"``."""
+    host_app_hint: str | None
+    ancestor_origin: str | None
+
+
+@dataclass(frozen=True)
+class Session:
+    """A Foil session with its automation and anomaly decision.
+
+    Fields that need a decision are ``None``, or empty lists, until the session has one.
+    """
+
+    session_id: str
+    created_at: str | None
+    client_user_id: str | None
+    client_application_id: str | None
+    client_session_id: str | None
+    visitor_fingerprint: dict[str, Any] | None
+    device_cluster: DeviceCluster | None
+    decision: SessionEvaluationDecision | None
+    attribution: dict[str, Any] | None
+    web_bot_auth: dict[str, Any] | None
+    highlights: list[dict[str, Any]]
+    runtime_integrity: dict[str, Any] | None
+    network: dict[str, Any] | None
+    connection_fingerprint: dict[str, Any] | None
+    request: SessionDetailRequest | None
+    browser: dict[str, Any] | None
+    device: dict[str, Any] | None
+    embed: SessionEmbed | None
+    signals_fired: list[dict[str, Any]]
+
+
+@dataclass(frozen=True)
+class SessionEvaluation(Session):
+    status: str
+    """``"ready"`` when the result you waited for is in the response, ``"pending"`` when the wait ended first."""
 
 
 @dataclass(frozen=True)
@@ -320,3 +441,34 @@ class VerificationResult:
     ok: bool
     data: VerifiedFoilToken | None = None
     error: Exception | None = None
+
+
+@dataclass(frozen=True)
+class Feedback:
+    id: str
+    object: str
+    target: dict[str, Any]
+    batch_id: str | None
+    channel: str
+    created_at: str
+    retracted_at: str | None
+    label: dict[str, Any] | None = None
+    detection_feedback: dict[str, Any] | None = None
+    confidence: str | None = None
+    source: dict[str, Any] | None = None
+    external_id: str | None = None
+    note: str | None = None
+
+
+@dataclass(frozen=True)
+class FeedbackBatch:
+    id: str
+    object: str
+    title: str | None
+    note: str | None
+    external_id: str | None
+    channel: str
+    item_count: int
+    active_item_count: int
+    created_at: str
+    retracted_at: str | None

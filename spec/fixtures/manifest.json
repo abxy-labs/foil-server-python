@@ -43,6 +43,24 @@
       "status": "200"
     },
     {
+      "file": "api/sessions/evaluate-ready.json",
+      "path": "/v1/sessions/{sessionId}/evaluate",
+      "method": "post",
+      "status": "200"
+    },
+    {
+      "file": "api/sessions/evaluate-pending.json",
+      "path": "/v1/sessions/{sessionId}/evaluate",
+      "method": "post",
+      "status": "200"
+    },
+    {
+      "file": "errors/rate-limited.json",
+      "path": "/v1/sessions/{sessionId}/evaluate",
+      "method": "post",
+      "status": "429"
+    },
+    {
       "file": "api/fingerprints/list.json",
       "path": "/v1/fingerprints",
       "method": "get",
@@ -100,6 +118,78 @@
       "file": "api/organizations/api-key-update.json",
       "path": "/v1/organizations/{organizationId}/api-keys/{keyId}",
       "method": "patch",
+      "status": "200"
+    },
+    {
+      "file": "api/feedback/item.json",
+      "path": "/v1/feedback",
+      "method": "post",
+      "status": "200"
+    },
+    {
+      "file": "api/feedback/item.json",
+      "path": "/v1/feedback",
+      "method": "post",
+      "status": "201"
+    },
+    {
+      "file": "api/feedback/items.json",
+      "path": "/v1/feedback",
+      "method": "get",
+      "status": "200"
+    },
+    {
+      "file": "api/feedback/item.json",
+      "path": "/v1/feedback/{feedbackId}",
+      "method": "get",
+      "status": "200"
+    },
+    {
+      "file": "api/feedback/item-retracted.json",
+      "path": "/v1/feedback/{feedbackId}",
+      "method": "delete",
+      "status": "200"
+    },
+    {
+      "file": "api/feedback/batch.json",
+      "path": "/v1/feedback/batches",
+      "method": "post",
+      "status": "200"
+    },
+    {
+      "file": "api/feedback/batch.json",
+      "path": "/v1/feedback/batches",
+      "method": "post",
+      "status": "201"
+    },
+    {
+      "file": "api/feedback/batches.json",
+      "path": "/v1/feedback/batches",
+      "method": "get",
+      "status": "200"
+    },
+    {
+      "file": "api/feedback/batch.json",
+      "path": "/v1/feedback/batches/{batchId}/items",
+      "method": "post",
+      "status": "200"
+    },
+    {
+      "file": "api/feedback/batch.json",
+      "path": "/v1/feedback/batches/{batchId}/items",
+      "method": "post",
+      "status": "201"
+    },
+    {
+      "file": "api/feedback/batch.json",
+      "path": "/v1/feedback/batches/{batchId}",
+      "method": "get",
+      "status": "200"
+    },
+    {
+      "file": "api/feedback/batch-retracted.json",
+      "path": "/v1/feedback/batches/{batchId}",
+      "method": "delete",
       "status": "200"
     }
   ]

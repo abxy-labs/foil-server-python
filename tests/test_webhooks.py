@@ -60,6 +60,38 @@ class WebhookTests(unittest.TestCase):
             self.assertEqual(event.id, "wevt_0123456789abcdef0123456789abcdef")
             self.assertEqual(event.data["session"]["id"], "sid_0123456789abcdefghjkmnpqrs")
 
+    def test_session_result_decision_keeps_automation_and_anomaly(self) -> None:
+        decision = {
+            "verdict": "bot",
+            "risk_score": 94,
+            "score": 0.94,
+            "manipulation": None,
+            "automation": {"verdict": "bot", "score": 94},
+            "anomaly": {
+                "level": "elevated",
+                "score": 71,
+                "device": {"level": "clean", "score": 3},
+                "network": {"level": "elevated", "score": 71},
+            },
+        }
+        base = {
+            "id": "wevt_0123456789abcdef0123456789abcdef",
+            "object": "webhook_event",
+            "type": "session.result.persisted",
+            "created": "2026-04-27T00:00:00.000Z",
+            "data": {"object": "session_result", "session": {"id": "sid_0123456789abcdefghjkmnpqrs"}, "decision": decision},
+        }
+        event = parse_webhook_event(json.dumps(base))
+        self.assertEqual(event.data["decision"], decision)
+
+        for nulls in ({"automation": None, "anomaly": None}, {}):
+            with self.subTest(nulls=nulls):
+                stripped = {key: value for key, value in decision.items() if key not in ("automation", "anomaly")}
+                event = parse_webhook_event({**base, "data": {**base["data"], "decision": {**stripped, **nulls}}})
+                self.assertIsNone(event.data["decision"].get("automation"))
+                self.assertIsNone(event.data["decision"].get("anomaly"))
+                self.assertEqual(event.data["decision"]["risk_score"], 94)
+
     def test_parse_webhook_test_event(self) -> None:
         event = parse_webhook_event(
             {
