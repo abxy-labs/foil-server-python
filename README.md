@@ -91,7 +91,7 @@ else:
 
 `decision.automation` and `decision.anomaly` are also on session detail (`session.decision` and each entry in `session.previous_decisions`), on `latest_decision` in the session list, and on fingerprint activity. Each is `None` if split scores are disabled for your organization or the score is unavailable for that decision. Only session detail's current `decision` and `evaluate` list the anomaly reasons on each side; elsewhere `reasons` is an empty list.
 
-The legacy single-score fields are deprecated: `verdict`, `risk_score` and `manipulation` on `Decision`, and `automation_status` and `risk_score` on `SessionDecision`. They are `None` for organizations that receive only the automation and anomaly scores, which includes every organization created after this change. For those organizations the `session.result.persisted` webhook decision leaves out `verdict`, `risk_score`, `score` and `manipulation`, so read them from `event.data` with `.get()`. Organizations that already received them keep receiving them. Read `automation` and `anomaly` instead.
+The legacy single-score fields are deprecated: `verdict`, `risk_score` and `manipulation` on `Decision`, and `automation_status` and `risk_score` on `SessionDecision`. They are `None` for organizations that receive only the automation and anomaly scores, which includes every organization created after this change. For those organizations the `session.result.persisted` webhook decision leaves out `verdict`, `risk_score`, `score` and `manipulation`, so read them with `event.data["decision"].get(...)`. Organizations that already received them keep receiving them. Read `automation` and `anomaly` instead.
 
 ### Pagination
 
