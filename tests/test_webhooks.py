@@ -92,6 +92,31 @@ class WebhookTests(unittest.TestCase):
                 self.assertIsNone(event.data["decision"].get("anomaly"))
                 self.assertEqual(event.data["decision"]["risk_score"], 94)
 
+    def test_split_only_session_result_decision_has_no_legacy_fields(self) -> None:
+        decision = {
+            "automation": {"verdict": "human", "score": 9},
+            "anomaly": {
+                "level": "clean",
+                "score": 3,
+                "device": {"level": "clean", "score": 3},
+                "network": {"level": "clean", "score": 2},
+            },
+        }
+        event = parse_webhook_event(
+            {
+                "id": "wevt_0123456789abcdef0123456789abcdef",
+                "object": "webhook_event",
+                "type": "session.result.persisted",
+                "created": "2026-04-27T00:00:00.000Z",
+                "data": {"object": "session_result", "session": {"id": "sid_0123456789abcdefghjkmnpqrs"}, "decision": decision},
+            }
+        )
+        self.assertEqual(event.data["decision"], decision)
+        for key in ("verdict", "risk_score", "score", "manipulation"):
+            self.assertIsNone(event.data["decision"].get(key))
+        self.assertEqual(event.data["decision"]["automation"]["verdict"], "human")
+        self.assertEqual(event.data["decision"]["anomaly"]["level"], "clean")
+
     def test_parse_webhook_test_event(self) -> None:
         event = parse_webhook_event(
             {

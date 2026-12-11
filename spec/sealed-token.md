@@ -108,13 +108,14 @@ The payload is aligned to the same public vocabulary as the Sessions API:
 
 - `decision`
   - `event_id`
-  - `verdict`
-  - `risk_score`
+  - `verdict` (deprecated; absent for split-only organizations)
+  - `risk_score` (deprecated; absent for split-only organizations)
   - `phase`
   - `is_provisional`
-  - `manipulation`
+  - `manipulation` (deprecated; absent for split-only organizations)
   - `automation`: `null`, or an `AutomationScore` object from `openapi.json` with `verdict` and `score`
   - `anomaly`: `null`, or an `AnomalyScore` object from `openapi.json` with `level`, `score`, `device` and `network`. Its sides carry no `reasons` in the token.
+  - Split-only organizations, which use only the automation and anomaly scores and include every organization created after this change, always receive `automation` and `anomaly` and never `verdict`, `risk_score` or `manipulation`. Other organizations always receive the legacy fields, and receive `automation` and `anomaly` only when split scores are enabled for them. SDKs must treat `verdict`, `risk_score` and `manipulation` as optional.
   - `evaluation_duration_ms`
   - `evaluated_at`
 - `request`

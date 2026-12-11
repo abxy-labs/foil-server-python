@@ -73,6 +73,16 @@ def _compact_query(query: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in query.items() if value is not None}
 
 
+def _optional_legacy_str(value: Any) -> str | None:
+    """Read a legacy single-score field that split-only organizations do not receive. Absent or ``null`` gives ``None``."""
+    return None if value is None else str(value)
+
+
+def _optional_legacy_int(value: Any) -> int | None:
+    """Read a legacy single-score field that split-only organizations do not receive. Absent or ``null`` gives ``None``."""
+    return None if value is None else int(value)
+
+
 def _parse_decision(data: dict[str, Any]) -> Decision:
     manipulation_raw = data.get("manipulation")
     manipulation = None
@@ -86,8 +96,8 @@ def _parse_decision(data: dict[str, Any]) -> Decision:
 
     return Decision(
         event_id=str(data["event_id"]),
-        verdict=str(data["verdict"]),
-        risk_score=int(data["risk_score"]),
+        verdict=_optional_legacy_str(data.get("verdict")),
+        risk_score=_optional_legacy_int(data.get("risk_score")),
         phase=data.get("phase") if isinstance(data.get("phase"), str) or data.get("phase") is None else None,
         is_provisional=data.get("is_provisional")
         if isinstance(data.get("is_provisional"), bool) or data.get("is_provisional") is None
@@ -129,8 +139,8 @@ def _parse_session_detail_request(data: dict[str, Any]) -> SessionDetailRequest:
 def _parse_session_detail_decision(data: dict[str, Any]) -> SessionDecision:
     return SessionDecision(
         event_id=str(data["event_id"]),
-        automation_status=str(data["automation_status"]),
-        risk_score=int(data["risk_score"]),
+        automation_status=_optional_legacy_str(data.get("automation_status")),
+        risk_score=_optional_legacy_int(data.get("risk_score")),
         evaluation_phase=data.get("evaluation_phase")
         if isinstance(data.get("evaluation_phase"), str) or data.get("evaluation_phase") is None
         else None,

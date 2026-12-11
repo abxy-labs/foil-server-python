@@ -828,6 +828,93 @@ class ClientTests(unittest.TestCase):
                 finally:
                     client.close()
 
+    def test_split_only_session_detail_has_no_legacy_fields(self) -> None:
+        fixture = load_fixture("api/sessions/detail-split-only.json")
+        for key in ("automation_status", "risk_score"):
+            self.assertNotIn(key, fixture["data"]["decision"])
+            self.assertNotIn(key, fixture["data"]["previous_decisions"][0])
+        client = Foil(secret_key="sk_live_test", transport=httpx.MockTransport(lambda _request: json_response(fixture)))
+        try:
+            for session in (
+                client.sessions.get("sid_0123456789abcdefghjkmnpqrs"),
+                client.sessions.attach_client_user("sid_0123456789abcdefghjkmnpqrs", "user_123"),
+            ):
+                current = session.decision
+                previous = session.previous_decisions[0]
+                for decision in (current, previous):
+                    self.assertIsNone(decision.automation_status)
+                    self.assertIsNone(decision.risk_score)
+                self.assertEqual(current.decision_status, "final")
+                self.assertEqual(current.automation, AutomationScore(verdict="bot", score=94))
+                self.assertEqual(
+                    current.anomaly,
+                    AnomalyScore(
+                        level="elevated",
+                        score=71,
+                        device=AnomalySide(
+                            level="elevated",
+                            score=71,
+                            reasons=[AnomalyReason(key="tampering", label="Browser or app surfaces were modified")],
+                        ),
+                        network=AnomalySide(level="clean", score=4, reasons=[]),
+                    ),
+                )
+                self.assertEqual(previous.automation, AutomationScore(verdict="inconclusive", score=41))
+                self.assertEqual(
+                    previous.anomaly,
+                    AnomalyScore(
+                        level="notice",
+                        score=28,
+                        device=AnomalySide(level="notice", score=28, reasons=[]),
+                        network=AnomalySide(level="clean", score=4, reasons=[]),
+                    ),
+                )
+        finally:
+            client.close()
+
+    def test_split_only_session_list_has_no_legacy_fields(self) -> None:
+        fixture = load_fixture("api/sessions/list-split-only.json")
+        for key in ("verdict", "risk_score", "manipulation"):
+            self.assertNotIn(key, fixture["data"][0]["latest_decision"])
+        client = Foil(secret_key="sk_live_test", transport=httpx.MockTransport(lambda _request: json_response(fixture)))
+        try:
+            decision = client.sessions.list().items[0].latest_decision
+            self.assertIsNone(decision.verdict)
+            self.assertIsNone(decision.risk_score)
+            self.assertIsNone(decision.manipulation)
+            self.assertEqual(decision.phase, "behavioral")
+            self.assertEqual(decision.automation, AutomationScore(verdict="human", score=9))
+            self.assertEqual(
+                decision.anomaly,
+                AnomalyScore(
+                    level="clean",
+                    score=3,
+                    device=AnomalySide(level="clean", score=3, reasons=[]),
+                    network=AnomalySide(level="clean", score=2, reasons=[]),
+                ),
+            )
+        finally:
+            client.close()
+
+    def test_split_only_fingerprint_activity_has_no_legacy_fields(self) -> None:
+        fixture = load_fixture("api/fingerprints/detail.json")
+        item = fixture["data"]["activity"]["sessions"][0]
+        item["decision"] = {
+            key: value for key, value in item["decision"].items() if key not in ("verdict", "risk_score", "manipulation")
+        }
+        item["decision"]["automation"] = AUTOMATION_RAW
+        item["decision"]["anomaly"] = ANOMALY_WITHOUT_REASONS_RAW
+        client = Foil(secret_key="sk_live_test", transport=httpx.MockTransport(lambda _request: json_response(fixture)))
+        try:
+            decision = client.fingerprints.get("vid_456789abcdefghjkmnpqrstvwx").activity.sessions[0].decision
+            self.assertIsNone(decision.verdict)
+            self.assertIsNone(decision.risk_score)
+            self.assertIsNone(decision.manipulation)
+            self.assertEqual(decision.automation, AUTOMATION)
+            self.assertEqual(decision.anomaly, ANOMALY_WITHOUT_REASONS)
+        finally:
+            client.close()
+
     def test_api_error_exposes_retry_after(self) -> None:
         fixture = load_fixture("errors/rate-limited.json")
         cases: list[tuple[dict[str, str], int | None]] = [

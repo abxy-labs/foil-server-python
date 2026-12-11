@@ -31,13 +31,31 @@
       "status": "200"
     },
     {
+      "file": "api/sessions/list-split-only.json",
+      "path": "/v1/sessions",
+      "method": "get",
+      "status": "200"
+    },
+    {
       "file": "api/sessions/detail.json",
       "path": "/v1/sessions/{sessionId}",
       "method": "get",
       "status": "200"
     },
     {
+      "file": "api/sessions/detail-split-only.json",
+      "path": "/v1/sessions/{sessionId}",
+      "method": "get",
+      "status": "200"
+    },
+    {
       "file": "api/sessions/detail.json",
+      "path": "/v1/sessions/{sessionId}",
+      "method": "patch",
+      "status": "200"
+    },
+    {
+      "file": "api/sessions/detail-split-only.json",
       "path": "/v1/sessions/{sessionId}",
       "method": "patch",
       "status": "200"

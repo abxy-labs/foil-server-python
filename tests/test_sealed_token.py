@@ -92,6 +92,20 @@ class SealedTokenTests(unittest.TestCase):
         self.assertIsNone(verified.decision.automation)
         self.assertIsNone(verified.decision.anomaly)
 
+    def test_split_only_decision_without_legacy_fields_parses(self) -> None:
+        payload = json.loads(json.dumps(load_fixture("sealed-token/vector.v2.bot.json")["payload"]))
+        for key in ("verdict", "risk_score", "manipulation"):
+            payload["decision"].pop(key, None)
+        verified = verify_foil_token(seal_legacy_token(payload, CAP_TEST_SECRET), CAP_TEST_SECRET)
+        self.assertEqual(verified.raw, payload)
+        self.assertIsNone(verified.decision.verdict)
+        self.assertIsNone(verified.decision.risk_score)
+        self.assertIsNone(verified.decision.manipulation)
+        self.assertEqual(verified.decision.automation, AutomationScore(verdict="bot", score=97))
+        self.assertEqual(verified.decision.anomaly.level if verified.decision.anomaly else None, "elevated")
+        result = safe_verify_foil_token(seal_legacy_token(payload, CAP_TEST_SECRET), CAP_TEST_SECRET)
+        self.assertTrue(result.ok)
+
     def test_invalid_token_returns_failure_result(self) -> None:
         fixture = load_fixture("sealed-token/invalid.json")
         result = safe_verify_foil_token(fixture["token"], "sk_live_fixture_secret")
