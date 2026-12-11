@@ -7247,11 +7247,8 @@
         "additionalProperties": false,
         "required": [
           "event_id",
-          "verdict",
-          "risk_score",
           "phase",
           "is_provisional",
-          "manipulation",
           "evaluation_duration_ms",
           "evaluated_at"
         ],
@@ -7262,12 +7259,16 @@
           },
           "verdict": {
             "$ref": "#/components/schemas/Verdict",
+            "deprecated": true,
+            "description": "The legacy verdict. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead.",
             "example": "human"
           },
           "risk_score": {
             "type": "integer",
             "minimum": 0,
             "maximum": 100,
+            "deprecated": true,
+            "description": "The legacy risk score, from 0 to 100. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead.",
             "example": 94
           },
           "phase": {
@@ -7306,6 +7307,8 @@
                 "example": null
               }
             ],
+            "deprecated": true,
+            "description": "The legacy manipulation assessment, or `null` when Foil has none. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead.",
             "example": {
               "score": 1,
               "verdict": "none"
@@ -7320,7 +7323,7 @@
                 "type": "null"
               }
             ],
-            "description": "Whether a person or automation drove the session. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
+            "description": "Whether a person or automation drove the session. Foil always includes this field for organizations that use only the automation and anomaly scores, which includes every organization created after this change. For other organizations, Foil omits it when split scores are disabled. It is `null` when no score is available for this decision."
           },
           "anomaly": {
             "anyOf": [
@@ -7331,7 +7334,7 @@
                 "type": "null"
               }
             ],
-            "description": "How unusual the device and network look. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
+            "description": "How unusual the device and network look. Foil always includes this field for organizations that use only the automation and anomaly scores, which includes every organization created after this change. For other organizations, Foil omits it when split scores are disabled. It is `null` when no score is available for this decision."
           },
           "evaluation_duration_ms": {
             "anyOf": [
@@ -11972,8 +11975,6 @@
         "additionalProperties": false,
         "required": [
           "event_id",
-          "automation_status",
-          "risk_score",
           "evaluation_phase",
           "decision_status",
           "evaluated_at"
@@ -11990,12 +11991,16 @@
               "human",
               "uncertain"
             ],
+            "deprecated": true,
+            "description": "The legacy verdict. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead.",
             "example": "automated"
           },
           "risk_score": {
             "type": "integer",
             "minimum": 0,
             "maximum": 100,
+            "deprecated": true,
+            "description": "The legacy risk score, from 0 to 100. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead.",
             "example": 94
           },
           "evaluation_phase": {
@@ -12028,7 +12033,7 @@
                 "type": "null"
               }
             ],
-            "description": "Whether a person or automation drove the session. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
+            "description": "Whether a person or automation drove the session. Foil always includes this field for organizations that use only the automation and anomaly scores, which includes every organization created after this change. For other organizations, Foil omits it when split scores are disabled. It is `null` when no score is available for this decision."
           },
           "anomaly": {
             "anyOf": [
@@ -12039,7 +12044,7 @@
                 "type": "null"
               }
             ],
-            "description": "How unusual the device and network look. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
+            "description": "How unusual the device and network look. Foil always includes this field for organizations that use only the automation and anomaly scores, which includes every organization created after this change. For other organizations, Foil omits it when split scores are disabled. It is `null` when no score is available for this decision."
           },
           "evaluated_at": {
             "type": "string",
@@ -16764,15 +16769,11 @@
           "decision": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "verdict",
-              "risk_score",
-              "score",
-              "manipulation"
-            ],
             "properties": {
               "verdict": {
                 "$ref": "#/components/schemas/Verdict",
+                "deprecated": true,
+                "description": "The legacy verdict. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead.",
                 "example": "bot"
               },
               "risk_score": {
@@ -16780,14 +16781,16 @@
                 "minimum": 0,
                 "maximum": 100,
                 "example": 94,
-                "description": "The risk score as an integer from 0 to 100."
+                "deprecated": true,
+                "description": "The legacy risk score as an integer from 0 to 100. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead."
               },
               "score": {
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1,
                 "example": 0.94,
-                "description": "The same risk score as a number from 0 to 1."
+                "deprecated": true,
+                "description": "The same legacy risk score as a number from 0 to 1. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead."
               },
               "manipulation": {
                 "anyOf": [
@@ -16803,6 +16806,8 @@
                     "example": null
                   }
                 ],
+                "deprecated": true,
+                "description": "The legacy manipulation assessment, or `null` when Foil has none. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead.",
                 "example": {
                   "score": 18,
                   "verdict": "low"
@@ -16817,7 +16822,7 @@
                     "type": "null"
                   }
                 ],
-                "description": "Whether a person or automation drove the session. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
+                "description": "Whether a person or automation drove the session. Foil always includes this field for organizations that use only the automation and anomaly scores, which includes every organization created after this change. For other organizations, Foil omits it when split scores are disabled. It is `null` when no score is available for this decision."
               },
               "anomaly": {
                 "anyOf": [
@@ -16828,7 +16833,7 @@
                     "type": "null"
                   }
                 ],
-                "description": "How unusual the device and network look. Foil omits this field when split scores are disabled for your organization and returns `null` when they are enabled but no score is available for this decision."
+                "description": "How unusual the device and network look. Foil always includes this field for organizations that use only the automation and anomaly scores, which includes every organization created after this change. For other organizations, Foil omits it when split scores are disabled. It is `null` when no score is available for this decision."
               }
             },
             "example": {

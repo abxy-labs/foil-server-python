@@ -23,11 +23,14 @@ class DecisionManipulation:
 @dataclass(frozen=True)
 class Decision:
     event_id: str
-    verdict: str
-    risk_score: int
+    verdict: str | None
+    """Deprecated legacy verdict. ``None`` for organizations that receive only the automation and anomaly scores, which includes every organization created after this change. Read ``automation`` and ``anomaly`` instead."""
+    risk_score: int | None
+    """Deprecated legacy risk score, from 0 to 100. ``None`` for organizations that receive only the automation and anomaly scores. Read ``automation`` and ``anomaly`` instead."""
     phase: str | None
     is_provisional: bool | None
     manipulation: DecisionManipulation | None
+    """Deprecated legacy manipulation assessment. ``None`` when Foil has none, and always ``None`` for organizations that receive only the automation and anomaly scores."""
     evaluation_duration_ms: int | None
     evaluated_at: str
     automation: AutomationScore | None = None
@@ -66,8 +69,10 @@ class SessionDetailRequest:
 @dataclass(frozen=True)
 class SessionDecision:
     event_id: str
-    automation_status: str
-    risk_score: int
+    automation_status: str | None
+    """Deprecated legacy verdict. ``None`` for organizations that receive only the automation and anomaly scores, which includes every organization created after this change. Read ``automation`` and ``anomaly`` instead."""
+    risk_score: int | None
+    """Deprecated legacy risk score, from 0 to 100. ``None`` for organizations that receive only the automation and anomaly scores. Read ``automation`` and ``anomaly`` instead."""
     evaluation_phase: str | None
     decision_status: str
     evaluated_at: str

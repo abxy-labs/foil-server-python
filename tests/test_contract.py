@@ -60,7 +60,9 @@ class ContractTests(unittest.TestCase):
     def test_expected_success_fixtures_exist(self) -> None:
         fixtures = [
             "api/sessions/list.json",
+            "api/sessions/list-split-only.json",
             "api/sessions/detail.json",
+            "api/sessions/detail-split-only.json",
             "api/sessions/evaluate-ready.json",
             "api/sessions/evaluate-pending.json",
             "api/fingerprints/list.json",
