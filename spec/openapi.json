@@ -1148,7 +1148,8 @@
             "schema": {
               "$ref": "#/components/schemas/Verdict",
               "example": "human"
-            }
+            },
+            "description": "Only sessions whose current automation verdict (`automation.verdict`) is this value."
           },
           {
             "name": "search",
@@ -1210,13 +1211,23 @@
                         "client_session_id": "sess_123",
                         "latest_decision": {
                           "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                          "verdict": "human",
-                          "risk_score": 94,
                           "phase": "snapshot",
                           "is_provisional": false,
-                          "manipulation": {
-                            "score": 1,
-                            "verdict": "none"
+                          "automation": {
+                            "verdict": "bot",
+                            "score": 94
+                          },
+                          "anomaly": {
+                            "level": "elevated",
+                            "score": 71,
+                            "device": {
+                              "level": "clean",
+                              "score": 3
+                            },
+                            "network": {
+                              "level": "elevated",
+                              "score": 71
+                            }
                           },
                           "evaluation_duration_ms": 123,
                           "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -1389,10 +1400,31 @@
                       "client_session_id": "sess_123",
                       "decision": {
                         "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                        "automation_status": "automated",
-                        "risk_score": 94,
                         "evaluation_phase": "snapshot",
                         "decision_status": "preliminary",
+                        "automation": {
+                          "verdict": "bot",
+                          "score": 94
+                        },
+                        "anomaly": {
+                          "level": "elevated",
+                          "score": 71,
+                          "device": {
+                            "level": "clean",
+                            "score": 3,
+                            "reasons": []
+                          },
+                          "network": {
+                            "level": "elevated",
+                            "score": 71,
+                            "reasons": [
+                              {
+                                "key": "vpn",
+                                "label": "Routed through a VPN"
+                              }
+                            ]
+                          }
+                        },
                         "evaluated_at": "2026-03-24T20:00:05.000Z"
                       },
                       "highlights": [
@@ -1720,10 +1752,24 @@
                       "previous_decisions": [
                         {
                           "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                          "automation_status": "automated",
-                          "risk_score": 94,
                           "evaluation_phase": "snapshot",
                           "decision_status": "preliminary",
+                          "automation": {
+                            "verdict": "bot",
+                            "score": 94
+                          },
+                          "anomaly": {
+                            "level": "elevated",
+                            "score": 71,
+                            "device": {
+                              "level": "clean",
+                              "score": 3
+                            },
+                            "network": {
+                              "level": "elevated",
+                              "score": 71
+                            }
+                          },
                           "evaluated_at": "2026-03-24T20:00:05.000Z"
                         }
                       ],
@@ -2954,13 +3000,23 @@
                             "session_id": "sid_87wfetm98myh9awj0dpt28a3kc",
                             "decision": {
                               "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                              "verdict": "human",
-                              "risk_score": 94,
                               "phase": "snapshot",
                               "is_provisional": false,
-                              "manipulation": {
-                                "score": 1,
-                                "verdict": "none"
+                              "automation": {
+                                "verdict": "bot",
+                                "score": 94
+                              },
+                              "anomaly": {
+                                "level": "elevated",
+                                "score": 71,
+                                "device": {
+                                  "level": "clean",
+                                  "score": 3
+                                },
+                                "network": {
+                                  "level": "elevated",
+                                  "score": 71
+                                }
                               },
                               "evaluation_duration_ms": 123,
                               "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -7244,7 +7300,6 @@
       },
       "Decision": {
         "type": "object",
-        "additionalProperties": false,
         "required": [
           "event_id",
           "phase",
@@ -7256,20 +7311,6 @@
           "event_id": {
             "$ref": "#/components/schemas/EventId",
             "example": "evt_srwqc0yqhz4bxvtrdtf69q7vkr"
-          },
-          "verdict": {
-            "$ref": "#/components/schemas/Verdict",
-            "deprecated": true,
-            "description": "The legacy verdict. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead.",
-            "example": "human"
-          },
-          "risk_score": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 100,
-            "deprecated": true,
-            "description": "The legacy risk score, from 0 to 100. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead.",
-            "example": 94
           },
           "phase": {
             "anyOf": [
@@ -7293,27 +7334,6 @@
             "description": "Null when the decision did not record it.",
             "example": false
           },
-          "manipulation": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ManipulationSummary",
-                "example": {
-                  "score": 1,
-                  "verdict": "none"
-                }
-              },
-              {
-                "type": "null",
-                "example": null
-              }
-            ],
-            "deprecated": true,
-            "description": "The legacy manipulation assessment, or `null` when Foil has none. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead.",
-            "example": {
-              "score": 1,
-              "verdict": "none"
-            }
-          },
           "automation": {
             "anyOf": [
               {
@@ -7323,7 +7343,7 @@
                 "type": "null"
               }
             ],
-            "description": "Whether a person or automation drove the session. Foil always includes this field for organizations that use only the automation and anomaly scores, which includes every organization created after this change. For other organizations, Foil omits it when split scores are disabled. It is `null` when no score is available for this decision."
+            "description": "Whether a person or automation drove the session. It is `null` when Foil has no score for this decision."
           },
           "anomaly": {
             "anyOf": [
@@ -7334,7 +7354,7 @@
                 "type": "null"
               }
             ],
-            "description": "How unusual the device and network look. Foil always includes this field for organizations that use only the automation and anomaly scores, which includes every organization created after this change. For other organizations, Foil omits it when split scores are disabled. It is `null` when no score is available for this decision."
+            "description": "How unusual the device and network look. It is `null` when Foil has no score for this decision."
           },
           "evaluation_duration_ms": {
             "anyOf": [
@@ -7359,13 +7379,23 @@
         },
         "example": {
           "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-          "verdict": "human",
-          "risk_score": 94,
           "phase": "snapshot",
           "is_provisional": false,
-          "manipulation": {
-            "score": 1,
-            "verdict": "none"
+          "automation": {
+            "verdict": "bot",
+            "score": 94
+          },
+          "anomaly": {
+            "level": "elevated",
+            "score": 71,
+            "device": {
+              "level": "clean",
+              "score": 3
+            },
+            "network": {
+              "level": "elevated",
+              "score": 71
+            }
           },
           "evaluation_duration_ms": 123,
           "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -8718,58 +8748,6 @@
             "request_id": "req_cf147349a4134208aebb8c70e25fb7e1"
           }
         }
-      },
-      "ManipulationSummary": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "score",
-          "verdict"
-        ],
-        "properties": {
-          "score": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 100,
-                "example": 1
-              },
-              {
-                "type": "null",
-                "example": null
-              }
-            ],
-            "example": 1
-          },
-          "verdict": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ManipulationVerdict",
-                "example": "none"
-              },
-              {
-                "type": "null",
-                "example": null
-              }
-            ],
-            "example": "none"
-          }
-        },
-        "example": {
-          "score": 1,
-          "verdict": "none"
-        }
-      },
-      "ManipulationVerdict": {
-        "type": "string",
-        "enum": [
-          "none",
-          "low",
-          "medium",
-          "high"
-        ],
-        "example": "none"
       },
       "ObservationHash": {
         "anyOf": [
@@ -10231,10 +10209,24 @@
             "$ref": "#/components/schemas/SessionDetailDecision",
             "example": {
               "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-              "automation_status": "automated",
-              "risk_score": 94,
               "evaluation_phase": "snapshot",
               "decision_status": "preliminary",
+              "automation": {
+                "verdict": "bot",
+                "score": 94
+              },
+              "anomaly": {
+                "level": "elevated",
+                "score": 71,
+                "device": {
+                  "level": "clean",
+                  "score": 3
+                },
+                "network": {
+                  "level": "elevated",
+                  "score": 71
+                }
+              },
               "evaluated_at": "2026-03-24T20:00:05.000Z"
             }
           },
@@ -10878,20 +10870,48 @@
               "$ref": "#/components/schemas/SessionDetailDecision",
               "example": {
                 "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                "automation_status": "automated",
-                "risk_score": 94,
                 "evaluation_phase": "snapshot",
                 "decision_status": "preliminary",
+                "automation": {
+                  "verdict": "bot",
+                  "score": 94
+                },
+                "anomaly": {
+                  "level": "elevated",
+                  "score": 71,
+                  "device": {
+                    "level": "clean",
+                    "score": 3
+                  },
+                  "network": {
+                    "level": "elevated",
+                    "score": 71
+                  }
+                },
                 "evaluated_at": "2026-03-24T20:00:05.000Z"
               }
             },
             "example": [
               {
                 "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                "automation_status": "automated",
-                "risk_score": 94,
                 "evaluation_phase": "snapshot",
                 "decision_status": "preliminary",
+                "automation": {
+                  "verdict": "bot",
+                  "score": 94
+                },
+                "anomaly": {
+                  "level": "elevated",
+                  "score": 71,
+                  "device": {
+                    "level": "clean",
+                    "score": 3
+                  },
+                  "network": {
+                    "level": "elevated",
+                    "score": 71
+                  }
+                },
                 "evaluated_at": "2026-03-24T20:00:05.000Z"
               }
             ]
@@ -11169,10 +11189,31 @@
           "client_session_id": "sess_123",
           "decision": {
             "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-            "automation_status": "automated",
-            "risk_score": 94,
             "evaluation_phase": "snapshot",
             "decision_status": "preliminary",
+            "automation": {
+              "verdict": "bot",
+              "score": 94
+            },
+            "anomaly": {
+              "level": "elevated",
+              "score": 71,
+              "device": {
+                "level": "clean",
+                "score": 3,
+                "reasons": []
+              },
+              "network": {
+                "level": "elevated",
+                "score": 71,
+                "reasons": [
+                  {
+                    "key": "vpn",
+                    "label": "Routed through a VPN"
+                  }
+                ]
+              }
+            },
             "evaluated_at": "2026-03-24T20:00:05.000Z"
           },
           "highlights": [
@@ -11500,10 +11541,24 @@
           "previous_decisions": [
             {
               "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-              "automation_status": "automated",
-              "risk_score": 94,
               "evaluation_phase": "snapshot",
               "decision_status": "preliminary",
+              "automation": {
+                "verdict": "bot",
+                "score": 94
+              },
+              "anomaly": {
+                "level": "elevated",
+                "score": 71,
+                "device": {
+                  "level": "clean",
+                  "score": 3
+                },
+                "network": {
+                  "level": "elevated",
+                  "score": 71
+                }
+              },
               "evaluated_at": "2026-03-24T20:00:05.000Z"
             }
           ],
@@ -11972,7 +12027,6 @@
       },
       "SessionDetailDecision": {
         "type": "object",
-        "additionalProperties": false,
         "required": [
           "event_id",
           "evaluation_phase",
@@ -11983,25 +12037,6 @@
           "event_id": {
             "$ref": "#/components/schemas/EventId",
             "example": "evt_srwqc0yqhz4bxvtrdtf69q7vkr"
-          },
-          "automation_status": {
-            "type": "string",
-            "enum": [
-              "automated",
-              "human",
-              "uncertain"
-            ],
-            "deprecated": true,
-            "description": "The legacy verdict. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead.",
-            "example": "automated"
-          },
-          "risk_score": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 100,
-            "deprecated": true,
-            "description": "The legacy risk score, from 0 to 100. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead.",
-            "example": 94
           },
           "evaluation_phase": {
             "anyOf": [
@@ -12033,7 +12068,7 @@
                 "type": "null"
               }
             ],
-            "description": "Whether a person or automation drove the session. Foil always includes this field for organizations that use only the automation and anomaly scores, which includes every organization created after this change. For other organizations, Foil omits it when split scores are disabled. It is `null` when no score is available for this decision."
+            "description": "Whether a person or automation drove the session. It is `null` when Foil has no score for this decision."
           },
           "anomaly": {
             "anyOf": [
@@ -12044,7 +12079,7 @@
                 "type": "null"
               }
             ],
-            "description": "How unusual the device and network look. Foil always includes this field for organizations that use only the automation and anomaly scores, which includes every organization created after this change. For other organizations, Foil omits it when split scores are disabled. It is `null` when no score is available for this decision."
+            "description": "How unusual the device and network look. It is `null` when Foil has no score for this decision."
           },
           "evaluated_at": {
             "type": "string",
@@ -12054,10 +12089,24 @@
         },
         "example": {
           "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-          "automation_status": "automated",
-          "risk_score": 94,
           "evaluation_phase": "snapshot",
           "decision_status": "preliminary",
+          "automation": {
+            "verdict": "bot",
+            "score": 94
+          },
+          "anomaly": {
+            "level": "elevated",
+            "score": 71,
+            "device": {
+              "level": "clean",
+              "score": 3
+            },
+            "network": {
+              "level": "elevated",
+              "score": 71
+            }
+          },
           "evaluated_at": "2026-03-24T20:00:05.000Z"
         }
       },
@@ -12222,10 +12271,31 @@
               "client_session_id": "sess_123",
               "decision": {
                 "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                "automation_status": "automated",
-                "risk_score": 94,
                 "evaluation_phase": "snapshot",
                 "decision_status": "preliminary",
+                "automation": {
+                  "verdict": "bot",
+                  "score": 94
+                },
+                "anomaly": {
+                  "level": "elevated",
+                  "score": 71,
+                  "device": {
+                    "level": "clean",
+                    "score": 3,
+                    "reasons": []
+                  },
+                  "network": {
+                    "level": "elevated",
+                    "score": 71,
+                    "reasons": [
+                      {
+                        "key": "vpn",
+                        "label": "Routed through a VPN"
+                      }
+                    ]
+                  }
+                },
                 "evaluated_at": "2026-03-24T20:00:05.000Z"
               },
               "highlights": [
@@ -12553,10 +12623,24 @@
               "previous_decisions": [
                 {
                   "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                  "automation_status": "automated",
-                  "risk_score": 94,
                   "evaluation_phase": "snapshot",
                   "decision_status": "preliminary",
+                  "automation": {
+                    "verdict": "bot",
+                    "score": 94
+                  },
+                  "anomaly": {
+                    "level": "elevated",
+                    "score": 71,
+                    "device": {
+                      "level": "clean",
+                      "score": 3
+                    },
+                    "network": {
+                      "level": "elevated",
+                      "score": 71
+                    }
+                  },
                   "evaluated_at": "2026-03-24T20:00:05.000Z"
                 }
               ],
@@ -12767,10 +12851,31 @@
             "client_session_id": "sess_123",
             "decision": {
               "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-              "automation_status": "automated",
-              "risk_score": 94,
               "evaluation_phase": "snapshot",
               "decision_status": "preliminary",
+              "automation": {
+                "verdict": "bot",
+                "score": 94
+              },
+              "anomaly": {
+                "level": "elevated",
+                "score": 71,
+                "device": {
+                  "level": "clean",
+                  "score": 3,
+                  "reasons": []
+                },
+                "network": {
+                  "level": "elevated",
+                  "score": 71,
+                  "reasons": [
+                    {
+                      "key": "vpn",
+                      "label": "Routed through a VPN"
+                    }
+                  ]
+                }
+              },
               "evaluated_at": "2026-03-24T20:00:05.000Z"
             },
             "highlights": [
@@ -13098,10 +13203,24 @@
             "previous_decisions": [
               {
                 "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                "automation_status": "automated",
-                "risk_score": 94,
                 "evaluation_phase": "snapshot",
                 "decision_status": "preliminary",
+                "automation": {
+                  "verdict": "bot",
+                  "score": 94
+                },
+                "anomaly": {
+                  "level": "elevated",
+                  "score": 71,
+                  "device": {
+                    "level": "clean",
+                    "score": 3
+                  },
+                  "network": {
+                    "level": "elevated",
+                    "score": 71
+                  }
+                },
                 "evaluated_at": "2026-03-24T20:00:05.000Z"
               }
             ],
@@ -14227,13 +14346,23 @@
                 "client_session_id": "sess_123",
                 "latest_decision": {
                   "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                  "verdict": "human",
-                  "risk_score": 94,
                   "phase": "snapshot",
                   "is_provisional": false,
-                  "manipulation": {
-                    "score": 1,
-                    "verdict": "none"
+                  "automation": {
+                    "verdict": "bot",
+                    "score": 94
+                  },
+                  "anomaly": {
+                    "level": "elevated",
+                    "score": 71,
+                    "device": {
+                      "level": "clean",
+                      "score": 3
+                    },
+                    "network": {
+                      "level": "elevated",
+                      "score": 71
+                    }
                   },
                   "evaluation_duration_ms": 123,
                   "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -14256,13 +14385,23 @@
                 "client_session_id": "sess_123",
                 "latest_decision": {
                   "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                  "verdict": "human",
-                  "risk_score": 94,
                   "phase": "snapshot",
                   "is_provisional": false,
-                  "manipulation": {
-                    "score": 1,
-                    "verdict": "none"
+                  "automation": {
+                    "verdict": "bot",
+                    "score": 94
+                  },
+                  "anomaly": {
+                    "level": "elevated",
+                    "score": 71,
+                    "device": {
+                      "level": "clean",
+                      "score": 3
+                    },
+                    "network": {
+                      "level": "elevated",
+                      "score": 71
+                    }
                   },
                   "evaluation_duration_ms": 123,
                   "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -14302,13 +14441,23 @@
               "client_session_id": "sess_123",
               "latest_decision": {
                 "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                "verdict": "human",
-                "risk_score": 94,
                 "phase": "snapshot",
                 "is_provisional": false,
-                "manipulation": {
-                  "score": 1,
-                  "verdict": "none"
+                "automation": {
+                  "verdict": "bot",
+                  "score": 94
+                },
+                "anomaly": {
+                  "level": "elevated",
+                  "score": 71,
+                  "device": {
+                    "level": "clean",
+                    "score": 3
+                  },
+                  "network": {
+                    "level": "elevated",
+                    "score": 71
+                  }
                 },
                 "evaluation_duration_ms": 123,
                 "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -16768,51 +16917,7 @@
           },
           "decision": {
             "type": "object",
-            "additionalProperties": false,
             "properties": {
-              "verdict": {
-                "$ref": "#/components/schemas/Verdict",
-                "deprecated": true,
-                "description": "The legacy verdict. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead.",
-                "example": "bot"
-              },
-              "risk_score": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 100,
-                "example": 94,
-                "deprecated": true,
-                "description": "The legacy risk score as an integer from 0 to 100. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead."
-              },
-              "score": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 1,
-                "example": 0.94,
-                "deprecated": true,
-                "description": "The same legacy risk score as a number from 0 to 1. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead."
-              },
-              "manipulation": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/ManipulationSummary",
-                    "example": {
-                      "score": 18,
-                      "verdict": "low"
-                    }
-                  },
-                  {
-                    "type": "null",
-                    "example": null
-                  }
-                ],
-                "deprecated": true,
-                "description": "The legacy manipulation assessment, or `null` when Foil has none. Deprecated: Foil leaves this field out for organizations that use only the automation and anomaly scores, which includes every organization created after this change. Read `automation` and `anomaly` instead.",
-                "example": {
-                  "score": 18,
-                  "verdict": "low"
-                }
-              },
               "automation": {
                 "anyOf": [
                   {
@@ -16822,7 +16927,7 @@
                     "type": "null"
                   }
                 ],
-                "description": "Whether a person or automation drove the session. Foil always includes this field for organizations that use only the automation and anomaly scores, which includes every organization created after this change. For other organizations, Foil omits it when split scores are disabled. It is `null` when no score is available for this decision."
+                "description": "Whether a person or automation drove the session. It is `null` when Foil has no score for this decision."
               },
               "anomaly": {
                 "anyOf": [
@@ -16833,16 +16938,25 @@
                     "type": "null"
                   }
                 ],
-                "description": "How unusual the device and network look. Foil always includes this field for organizations that use only the automation and anomaly scores, which includes every organization created after this change. For other organizations, Foil omits it when split scores are disabled. It is `null` when no score is available for this decision."
+                "description": "How unusual the device and network look. It is `null` when Foil has no score for this decision."
               }
             },
             "example": {
-              "verdict": "bot",
-              "risk_score": 94,
-              "score": 0.94,
-              "manipulation": {
-                "score": 18,
-                "verdict": "low"
+              "automation": {
+                "verdict": "bot",
+                "score": 94
+              },
+              "anomaly": {
+                "level": "elevated",
+                "score": 71,
+                "device": {
+                  "level": "clean",
+                  "score": 3
+                },
+                "network": {
+                  "level": "elevated",
+                  "score": 71
+                }
               }
             }
           },
@@ -17127,12 +17241,21 @@
             "persisted_at": "2026-03-24T20:00:05.000Z"
           },
           "decision": {
-            "verdict": "bot",
-            "risk_score": 94,
-            "score": 0.94,
-            "manipulation": {
-              "score": 18,
-              "verdict": "low"
+            "automation": {
+              "verdict": "bot",
+              "score": 94
+            },
+            "anomaly": {
+              "level": "elevated",
+              "score": 71,
+              "device": {
+                "level": "clean",
+                "score": 3
+              },
+              "network": {
+                "level": "elevated",
+                "score": 71
+              }
             }
           },
           "visitor_fingerprint": {
@@ -17203,12 +17326,21 @@
                   "persisted_at": "2026-03-24T20:00:05.000Z"
                 },
                 "decision": {
-                  "verdict": "bot",
-                  "risk_score": 94,
-                  "score": 0.94,
-                  "manipulation": {
-                    "score": 18,
-                    "verdict": "low"
+                  "automation": {
+                    "verdict": "bot",
+                    "score": 94
+                  },
+                  "anomaly": {
+                    "level": "elevated",
+                    "score": 71,
+                    "device": {
+                      "level": "clean",
+                      "score": 3
+                    },
+                    "network": {
+                      "level": "elevated",
+                      "score": 71
+                    }
                   }
                 },
                 "visitor_fingerprint": {
@@ -17281,12 +17413,21 @@
                 "persisted_at": "2026-03-24T20:00:05.000Z"
               },
               "decision": {
-                "verdict": "bot",
-                "risk_score": 94,
-                "score": 0.94,
-                "manipulation": {
-                  "score": 18,
-                  "verdict": "low"
+                "automation": {
+                  "verdict": "bot",
+                  "score": 94
+                },
+                "anomaly": {
+                  "level": "elevated",
+                  "score": 71,
+                  "device": {
+                    "level": "clean",
+                    "score": 3
+                  },
+                  "network": {
+                    "level": "elevated",
+                    "score": 71
+                  }
                 }
               },
               "visitor_fingerprint": {
@@ -17354,12 +17495,21 @@
               "persisted_at": "2026-03-24T20:00:05.000Z"
             },
             "decision": {
-              "verdict": "bot",
-              "risk_score": 94,
-              "score": 0.94,
-              "manipulation": {
-                "score": 18,
-                "verdict": "low"
+              "automation": {
+                "verdict": "bot",
+                "score": 94
+              },
+              "anomaly": {
+                "level": "elevated",
+                "score": 71,
+                "device": {
+                  "level": "clean",
+                  "score": 3
+                },
+                "network": {
+                  "level": "elevated",
+                  "score": 71
+                }
               }
             },
             "visitor_fingerprint": {
@@ -17537,7 +17687,7 @@
             "enum": [
               "risk"
             ],
-            "description": "Always `risk`: only signals that counted toward the risk score are listed.",
+            "description": "Always `risk`: only signals that counted toward the scores are listed.",
             "example": "risk"
           },
           "category": {
@@ -17639,13 +17789,23 @@
             "$ref": "#/components/schemas/Decision",
             "example": {
               "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-              "verdict": "human",
-              "risk_score": 94,
               "phase": "snapshot",
               "is_provisional": false,
-              "manipulation": {
-                "score": 1,
-                "verdict": "none"
+              "automation": {
+                "verdict": "bot",
+                "score": 94
+              },
+              "anomaly": {
+                "level": "elevated",
+                "score": 71,
+                "device": {
+                  "level": "clean",
+                  "score": 3
+                },
+                "network": {
+                  "level": "elevated",
+                  "score": 71
+                }
               },
               "evaluation_duration_ms": 123,
               "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -17684,13 +17844,23 @@
           "client_session_id": "sess_123",
           "latest_decision": {
             "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-            "verdict": "human",
-            "risk_score": 94,
             "phase": "snapshot",
             "is_provisional": false,
-            "manipulation": {
-              "score": 1,
-              "verdict": "none"
+            "automation": {
+              "verdict": "bot",
+              "score": 94
+            },
+            "anomaly": {
+              "level": "elevated",
+              "score": 71,
+              "device": {
+                "level": "clean",
+                "score": 3
+              },
+              "network": {
+                "level": "elevated",
+                "score": 71
+              }
             },
             "evaluation_duration_ms": 123,
             "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -17928,13 +18098,23 @@
                 "session_id": "sid_87wfetm98myh9awj0dpt28a3kc",
                 "decision": {
                   "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                  "verdict": "human",
-                  "risk_score": 94,
                   "phase": "snapshot",
                   "is_provisional": false,
-                  "manipulation": {
-                    "score": 1,
-                    "verdict": "none"
+                  "automation": {
+                    "verdict": "bot",
+                    "score": 94
+                  },
+                  "anomaly": {
+                    "level": "elevated",
+                    "score": 71,
+                    "device": {
+                      "level": "clean",
+                      "score": 3
+                    },
+                    "network": {
+                      "level": "elevated",
+                      "score": 71
+                    }
                   },
                   "evaluation_duration_ms": 123,
                   "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -17958,13 +18138,23 @@
                 "session_id": "sid_87wfetm98myh9awj0dpt28a3kc",
                 "decision": {
                   "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                  "verdict": "human",
-                  "risk_score": 94,
                   "phase": "snapshot",
                   "is_provisional": false,
-                  "manipulation": {
-                    "score": 1,
-                    "verdict": "none"
+                  "automation": {
+                    "verdict": "bot",
+                    "score": 94
+                  },
+                  "anomaly": {
+                    "level": "elevated",
+                    "score": 71,
+                    "device": {
+                      "level": "clean",
+                      "score": 3
+                    },
+                    "network": {
+                      "level": "elevated",
+                      "score": 71
+                    }
                   },
                   "evaluation_duration_ms": 123,
                   "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -17991,13 +18181,23 @@
               "session_id": "sid_87wfetm98myh9awj0dpt28a3kc",
               "decision": {
                 "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                "verdict": "human",
-                "risk_score": 94,
                 "phase": "snapshot",
                 "is_provisional": false,
-                "manipulation": {
-                  "score": 1,
-                  "verdict": "none"
+                "automation": {
+                  "verdict": "bot",
+                  "score": 94
+                },
+                "anomaly": {
+                  "level": "elevated",
+                  "score": 71,
+                  "device": {
+                    "level": "clean",
+                    "score": 3
+                  },
+                  "network": {
+                    "level": "elevated",
+                    "score": 71
+                  }
                 },
                 "evaluation_duration_ms": 123,
                 "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -18036,13 +18236,23 @@
             "$ref": "#/components/schemas/Decision",
             "example": {
               "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-              "verdict": "human",
-              "risk_score": 94,
               "phase": "snapshot",
               "is_provisional": false,
-              "manipulation": {
-                "score": 1,
-                "verdict": "none"
+              "automation": {
+                "verdict": "bot",
+                "score": 94
+              },
+              "anomaly": {
+                "level": "elevated",
+                "score": 71,
+                "device": {
+                  "level": "clean",
+                  "score": 3
+                },
+                "network": {
+                  "level": "elevated",
+                  "score": 71
+                }
               },
               "evaluation_duration_ms": 123,
               "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -18071,13 +18281,23 @@
           "session_id": "sid_87wfetm98myh9awj0dpt28a3kc",
           "decision": {
             "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-            "verdict": "human",
-            "risk_score": 94,
             "phase": "snapshot",
             "is_provisional": false,
-            "manipulation": {
-              "score": 1,
-              "verdict": "none"
+            "automation": {
+              "verdict": "bot",
+              "score": 94
+            },
+            "anomaly": {
+              "level": "elevated",
+              "score": 71,
+              "device": {
+                "level": "clean",
+                "score": 3
+              },
+              "network": {
+                "level": "elevated",
+                "score": 71
+              }
             },
             "evaluation_duration_ms": 123,
             "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -18227,13 +18447,23 @@
                   "session_id": "sid_87wfetm98myh9awj0dpt28a3kc",
                   "decision": {
                     "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                    "verdict": "human",
-                    "risk_score": 94,
                     "phase": "snapshot",
                     "is_provisional": false,
-                    "manipulation": {
-                      "score": 1,
-                      "verdict": "none"
+                    "automation": {
+                      "verdict": "bot",
+                      "score": 94
+                    },
+                    "anomaly": {
+                      "level": "elevated",
+                      "score": 71,
+                      "device": {
+                        "level": "clean",
+                        "score": 3
+                      },
+                      "network": {
+                        "level": "elevated",
+                        "score": 71
+                      }
                     },
                     "evaluation_duration_ms": 123,
                     "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -18289,13 +18519,23 @@
                 "session_id": "sid_87wfetm98myh9awj0dpt28a3kc",
                 "decision": {
                   "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                  "verdict": "human",
-                  "risk_score": 94,
                   "phase": "snapshot",
                   "is_provisional": false,
-                  "manipulation": {
-                    "score": 1,
-                    "verdict": "none"
+                  "automation": {
+                    "verdict": "bot",
+                    "score": 94
+                  },
+                  "anomaly": {
+                    "level": "elevated",
+                    "score": 71,
+                    "device": {
+                      "level": "clean",
+                      "score": 3
+                    },
+                    "network": {
+                      "level": "elevated",
+                      "score": 71
+                    }
                   },
                   "evaluation_duration_ms": 123,
                   "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -18361,13 +18601,23 @@
                     "session_id": "sid_87wfetm98myh9awj0dpt28a3kc",
                     "decision": {
                       "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                      "verdict": "human",
-                      "risk_score": 94,
                       "phase": "snapshot",
                       "is_provisional": false,
-                      "manipulation": {
-                        "score": 1,
-                        "verdict": "none"
+                      "automation": {
+                        "verdict": "bot",
+                        "score": 94
+                      },
+                      "anomaly": {
+                        "level": "elevated",
+                        "score": 71,
+                        "device": {
+                          "level": "clean",
+                          "score": 3
+                        },
+                        "network": {
+                          "level": "elevated",
+                          "score": 71
+                        }
                       },
                       "evaluation_duration_ms": 123,
                       "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -18431,13 +18681,23 @@
                   "session_id": "sid_87wfetm98myh9awj0dpt28a3kc",
                   "decision": {
                     "event_id": "evt_srwqc0yqhz4bxvtrdtf69q7vkr",
-                    "verdict": "human",
-                    "risk_score": 94,
                     "phase": "snapshot",
                     "is_provisional": false,
-                    "manipulation": {
-                      "score": 1,
-                      "verdict": "none"
+                    "automation": {
+                      "verdict": "bot",
+                      "score": 94
+                    },
+                    "anomaly": {
+                      "level": "elevated",
+                      "score": 71,
+                      "device": {
+                        "level": "clean",
+                        "score": 3
+                      },
+                      "network": {
+                        "level": "elevated",
+                        "score": 71
+                      }
                     },
                     "evaluation_duration_ms": 123,
                     "evaluated_at": "2026-03-24T20:00:05.000Z"
@@ -19210,12 +19470,21 @@
                     "persisted_at": "2026-03-24T20:00:05.000Z"
                   },
                   "decision": {
-                    "verdict": "bot",
-                    "risk_score": 94,
-                    "score": 0.94,
-                    "manipulation": {
-                      "score": 18,
-                      "verdict": "low"
+                    "automation": {
+                      "verdict": "bot",
+                      "score": 94
+                    },
+                    "anomaly": {
+                      "level": "elevated",
+                      "score": 71,
+                      "device": {
+                        "level": "clean",
+                        "score": 3
+                      },
+                      "network": {
+                        "level": "elevated",
+                        "score": 71
+                      }
                     }
                   },
                   "visitor_fingerprint": {
@@ -19288,12 +19557,21 @@
                 "persisted_at": "2026-03-24T20:00:05.000Z"
               },
               "decision": {
-                "verdict": "bot",
-                "risk_score": 94,
-                "score": 0.94,
-                "manipulation": {
-                  "score": 18,
-                  "verdict": "low"
+                "automation": {
+                  "verdict": "bot",
+                  "score": 94
+                },
+                "anomaly": {
+                  "level": "elevated",
+                  "score": 71,
+                  "device": {
+                    "level": "clean",
+                    "score": 3
+                  },
+                  "network": {
+                    "level": "elevated",
+                    "score": 71
+                  }
                 }
               },
               "visitor_fingerprint": {
@@ -19361,12 +19639,21 @@
               "persisted_at": "2026-03-24T20:00:05.000Z"
             },
             "decision": {
-              "verdict": "bot",
-              "risk_score": 94,
-              "score": 0.94,
-              "manipulation": {
-                "score": 18,
-                "verdict": "low"
+              "automation": {
+                "verdict": "bot",
+                "score": 94
+              },
+              "anomaly": {
+                "level": "elevated",
+                "score": 71,
+                "device": {
+                  "level": "clean",
+                  "score": 3
+                },
+                "network": {
+                  "level": "elevated",
+                  "score": 71
+                }
               }
             },
             "visitor_fingerprint": {
