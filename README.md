@@ -89,9 +89,7 @@ else:
     print(result.error)
 ```
 
-`decision.automation` and `decision.anomaly` are also on session detail (`session.decision` and each entry in `session.previous_decisions`), on `latest_decision` in the session list, and on fingerprint activity. Each is `None` if split scores are disabled for your organization or the score is unavailable for that decision. Only session detail's current `decision` and `evaluate` list the anomaly reasons on each side; elsewhere `reasons` is an empty list.
-
-The legacy single-score fields are deprecated: `verdict`, `risk_score` and `manipulation` on `Decision`, and `automation_status` and `risk_score` on `SessionDecision`. They are `None` for organizations that receive only the automation and anomaly scores, which includes every organization created after this change. For those organizations the `session.result.persisted` webhook decision leaves out `verdict`, `risk_score`, `score` and `manipulation`, so read them with `event.data["decision"].get(...)`. Organizations that already received them keep receiving them. Read `automation` and `anomaly` instead.
+`decision.automation` says whether a person or automation drove the session: `verdict` is `"human"`, `"bot"` or `"inconclusive"`, and `score` runs from 0 to 100. `decision.anomaly` says how unusual the device and network look: `level` is `"clean"`, `"notice"`, `"elevated"` or `"high_risk"`, with a `score` and a `device` and `network` side. Both are also on session detail (`session.decision` and each entry in `session.previous_decisions`), on `latest_decision` in the session list, and on fingerprint activity. Each is `None` when Foil has no score for that decision. Only session detail's current `decision` and `evaluate` list the anomaly reasons on each side; elsewhere `reasons` is an empty list. The `verdict` argument of `sessions.list` filters on the automation verdict.
 
 ### Pagination
 

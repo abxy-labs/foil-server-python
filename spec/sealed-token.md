@@ -108,14 +108,11 @@ The payload is aligned to the same public vocabulary as the Sessions API:
 
 - `decision`
   - `event_id`
-  - `verdict` (deprecated; absent for split-only organizations)
-  - `risk_score` (deprecated; absent for split-only organizations)
   - `phase`
   - `is_provisional`
-  - `manipulation` (deprecated; absent for split-only organizations)
   - `automation`: `null`, or an `AutomationScore` object from `openapi.json` with `verdict` and `score`
   - `anomaly`: `null`, or an `AnomalyScore` object from `openapi.json` with `level`, `score`, `device` and `network`. Its sides carry no `reasons` in the token.
-  - Split-only organizations, which use only the automation and anomaly scores and include every organization created after this change, always receive `automation` and `anomaly` and never `verdict`, `risk_score` or `manipulation`. Other organizations always receive the legacy fields, and receive `automation` and `anomaly` only when split scores are enabled for them. SDKs must treat `verdict`, `risk_score` and `manipulation` as optional.
+  - Some organizations also receive deprecated decision fields that this spec does not describe. An SDK that keeps them in its types must treat them as optional.
   - `evaluation_duration_ms`
   - `evaluated_at`
 - `request`
@@ -142,7 +139,7 @@ The payload is aligned to the same public vocabulary as the Sessions API:
     - `labels[]`: `kind`, `value`, `label`, `confidence`
     - `behaviors[]`: `channel`, `value`, `label`, `confidence`
 
-Every score and confidence in the payload is an integer from `0` to `100`: `decision.risk_score`, `decision.automation.score`, `decision.anomaly.score` and its sides' scores, `visitor_fingerprint.confidence`, `signals[].score`, `score_breakdown.categories`, and the attribution confidences. Tokens issued before November 2026 carried attribution confidence as a number from `0` to `1` and had no `label` strings.
+Every score and confidence in the payload is an integer from `0` to `100`: `decision.automation.score`, `decision.anomaly.score` and its sides' scores, `visitor_fingerprint.confidence`, `signals[].score`, `score_breakdown.categories`, and the attribution confidences. Tokens issued before November 2026 carried attribution confidence as a number from `0` to `1` and had no `label` strings.
 
 Public SDKs should treat the payload as forward-compatible:
 

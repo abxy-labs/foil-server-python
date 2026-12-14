@@ -18,7 +18,7 @@ if [[ -n "${FOIL_SDK_SPEC_DIR:-}" ]]; then
     exit 1
   fi
 
-  diff -ru "${SOURCE_DIR}" "${SPEC_DIR}"
+  diff -ru --exclude=.github "${SOURCE_DIR}" "${SPEC_DIR}"
   echo "Local spec/ matches ${SOURCE_DIR}."
   exit 0
 fi
@@ -30,7 +30,7 @@ if [[ -n "${FOIL_MAIN_REPO_DIR:-}" ]]; then
     exit 1
   fi
 
-  diff -ru "${SOURCE_DIR}" "${SPEC_DIR}"
+  diff -ru --exclude=.github "${SOURCE_DIR}" "${SPEC_DIR}"
   echo "Local spec/ matches ${SOURCE_DIR}."
   exit 0
 fi
@@ -64,5 +64,5 @@ if [[ -z "${SOURCE_DIR}" ]]; then
   exit 1
 fi
 
-diff -ru "${SOURCE_DIR}" "${SPEC_DIR}"
+diff -ru --exclude=.github "${SOURCE_DIR}" "${SPEC_DIR}"
 echo "Local spec/ matches the public server SDK spec source of truth (${SPEC_REPO}@${SPEC_REF})."
