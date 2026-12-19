@@ -13,7 +13,7 @@ authors = [
   { name = "ABXY Labs" }
 ]
 dependencies = [
-  "cryptography>=50.0.0,<51",
+  "cryptography>=50.0.0,<52",
   "httpx>=0.27,<1"
 ]
 
