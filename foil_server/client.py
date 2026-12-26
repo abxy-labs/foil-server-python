@@ -1124,19 +1124,21 @@ class Foil:
             retry_after = _parse_retry_after(response.headers.get("retry-after"))
             payload: dict[str, Any]
             try:
-                payload = response.json()
+                parsed = response.json()
+                payload = parsed if isinstance(parsed, dict) else {}
             except ValueError:
                 payload = {}
 
             if isinstance(payload.get("error"), dict):
                 error = payload["error"]
                 details = error.get("details")
+                fields = details.get("fields") if isinstance(details, dict) else None
                 raise FoilApiError(
                     status=response.status_code,
                     code=str(error.get("code", "request.failed")),
                     message=str(error.get("message", response.text or response.reason_phrase)),
                     request_id=request_id or error.get("request_id"),
-                    field_errors=list(details.get("fields", [])) if isinstance(details, dict) else [],
+                    field_errors=fields if isinstance(fields, list) else [],
                     docs_url=error.get("docs_url"),
                     body=payload,
                     retry_after=retry_after,
@@ -1151,6 +1153,17 @@ class Foil:
                 retry_after=retry_after,
             )
 
-        if not expect_content or response.status_code == 204:
+        if not expect_content:
             return {}
-        return response.json()
+        try:
+            result = response.json()
+        except ValueError:
+            result = None
+        if not isinstance(result, dict) or result.get("data") is None:
+            raise FoilApiError(
+                status=response.status_code,
+                code="response.invalid_json",
+                message="Foil API returned an invalid response envelope.",
+                request_id=request_id,
+            )
+        return result

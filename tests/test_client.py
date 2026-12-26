@@ -75,6 +75,25 @@ def with_scores(decision: dict[str, object], mode: str, anomaly: dict[str, objec
 
 
 class ClientTests(unittest.TestCase):
+    def test_unexpected_error_bodies_keep_http_metadata(self):
+        for body in ["Busy", "null", "[]", '{"error":{"details":{"fields":null}}}']:
+            def respond(request):
+                return httpx.Response(429, content=body, headers={"X-Request-ID": "test", "Retry-After": "30"})
+
+            with self.subTest(body=body), Foil(secret_key="test", transport=httpx.MockTransport(respond)) as client:
+                with self.assertRaises(FoilApiError) as caught:
+                    client.sessions.list()
+                error = caught.exception
+                self.assertEqual((error.status, error.request_id, error.retry_after), (429, "test", 30))
+
+    def test_missing_session_envelope(self):
+        for body in ["", "{}", "null", "broken"]:
+            transport = httpx.MockTransport(lambda request: httpx.Response(200, content=body))
+            with self.subTest(body=body), Foil(secret_key="test", transport=transport) as client:
+                with self.assertRaises(FoilApiError) as caught:
+                    client.sessions.get("sid_example")
+                self.assertEqual(caught.exception.code, "response.invalid_json")
+
     def test_feedback_items_and_batches(self) -> None:
         expected = iter([
             ("POST", "/v1/feedback", "item"),
