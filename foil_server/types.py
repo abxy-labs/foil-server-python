@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Generic, TypeVar
 
 T = TypeVar("T")
@@ -326,6 +326,7 @@ class Organization:
 
 @dataclass(frozen=True)
 class ApiKey:
+    client_target: str | None = field(default=None, kw_only=True)
     object: str
     id: str
     type: str

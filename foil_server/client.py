@@ -449,6 +449,7 @@ def _parse_organization(data: dict[str, Any]) -> Organization:
 
 def _parse_api_key(data: dict[str, Any]) -> ApiKey:
     return ApiKey(
+        client_target=data.get("client_target"),
         object=str(data["object"]),
         id=str(data["id"]),
         type=str(data["type"]),
@@ -541,6 +542,18 @@ def _parse_webhook_test(data: dict[str, Any]) -> WebhookTest:
     )
 
 
+def _valid_page(payload: dict[str, Any], cursor: object) -> bool:
+    page = payload.get("pagination")
+    if not isinstance(payload.get("data"), list) or not isinstance(page, dict):
+        return False
+    if type(page.get("limit")) is not int or not isinstance(page.get("has_more"), bool):
+        return False
+    following = page.get("next_cursor")
+    return not page["has_more"] or (
+        isinstance(following, str) and bool(following.strip()) and following != cursor
+    )
+
+
 def _normalize_list(items: list[Any], pagination: dict[str, Any]) -> ListResult[Any]:
     return ListResult(
         items=items,
@@ -621,7 +634,7 @@ class FeedbackBatchAPI(_BaseAPI):
             "limit": limit,
             "cursor": cursor,
         })
-        response = self._client._request_json("GET", "/v1/feedback/batches", query=query)
+        response = self._client._request_json("GET", "/v1/feedback/batches", query=query, list_response=True)
         return _normalize_list(
             [_parse_feedback_batch(row) for row in response["data"]], response["pagination"]
         )
@@ -676,7 +689,7 @@ class FeedbackAPI(_BaseAPI):
             "limit": limit,
             "cursor": cursor,
         })
-        response = self._client._request_json("GET", "/v1/feedback", query=query)
+        response = self._client._request_json("GET", "/v1/feedback", query=query, list_response=True)
         return _normalize_list(
             [_parse_feedback(row) for row in response["data"]], response["pagination"]
         )
@@ -708,6 +721,7 @@ class SessionsAPI(_BaseAPI):
                     "client_session_id": client_session_id,
                 }
             ),
+            list_response=True,
         )
         return _normalize_list(
             [_parse_session_summary(dict(item)) for item in response["data"]],
@@ -847,6 +861,7 @@ class FingerprintsAPI(_BaseAPI):
                     "sort": sort,
                 }
             ),
+            list_response=True,
         )
         return _normalize_list(
             [_parse_visitor_fingerprint_summary(dict(item)) for item in response["data"]],
@@ -882,6 +897,7 @@ class ApiKeysAPI(_BaseAPI):
         name: str,
         type: str | None = None,
         environment: str | None = None,
+        client_target: str | None = None,
         allowed_origins: list[str] | None = None,
         scopes: list[str] | None = None,
     ) -> IssuedApiKey:
@@ -893,6 +909,7 @@ class ApiKeysAPI(_BaseAPI):
                     "name": name,
                     "type": type,
                     "environment": environment,
+                    "client_target": client_target,
                     "allowed_origins": allowed_origins,
                     "scopes": scopes,
                 }
@@ -911,6 +928,7 @@ class ApiKeysAPI(_BaseAPI):
             "GET",
             f"/v1/organizations/{organization_id}/api-keys",
             query=_compact_query({"limit": limit, "cursor": cursor}),
+            list_response=True,
         )
         return _normalize_list(
             [_parse_api_key(dict(item)) for item in response["data"]],
@@ -982,7 +1000,7 @@ class OrganizationsAPI(_BaseAPI):
 
 class WebhooksAPI(_BaseAPI):
     def list_endpoints(self, organization_id: str) -> ListResult[WebhookEndpoint]:
-        response = self._client._request_json("GET", f"/v1/organizations/{organization_id}/webhooks/endpoints")
+        response = self._client._request_json("GET", f"/v1/organizations/{organization_id}/webhooks/endpoints", list_response=True)
         return _normalize_list(
             [_parse_webhook_endpoint(dict(item)) for item in response["data"]],
             dict(response["pagination"]),
@@ -1044,6 +1062,7 @@ class WebhooksAPI(_BaseAPI):
             "GET",
             f"/v1/organizations/{organization_id}/events",
             query=_compact_query({"endpoint_id": endpoint_id, "type": type, "limit": limit}),
+            list_response=True,
         )
         return _normalize_list(
             [_parse_event(dict(item)) for item in response["data"]],
@@ -1103,6 +1122,7 @@ class Foil:
         query: dict[str, Any] | None = None,
         body: dict[str, Any] | None = None,
         expect_content: bool = True,
+        list_response: bool = False,
         timeout: httpx.Timeout | Any = httpx.USE_CLIENT_DEFAULT,
     ) -> dict[str, Any]:
         if not self._secret_key:
@@ -1159,7 +1179,8 @@ class Foil:
             result = response.json()
         except ValueError:
             result = None
-        if not isinstance(result, dict) or result.get("data") is None:
+        if (not isinstance(result, dict) or result.get("data") is None
+                or (list_response and not _valid_page(result, (query or {}).get("cursor")))):
             raise FoilApiError(
                 status=response.status_code,
                 code="response.invalid_json",
