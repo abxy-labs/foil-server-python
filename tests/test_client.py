@@ -625,7 +625,7 @@ class ClientTests(unittest.TestCase):
             self.assertEqual(decision.evaluated_at, "2026-03-24T20:00:05.000Z")
             self.assertEqual(evaluation.attribution["labels"][0]["value"], "automation")
             self.assertEqual(evaluation.web_bot_auth, {"status": "verified", "domain": "browserless.io"})
-            self.assertEqual(len(evaluation.highlights), 5)
+            self.assertEqual(len(evaluation.highlights), 4)
             self.assertEqual(evaluation.runtime_integrity["tampering"], "high_risk")
             self.assertEqual(evaluation.network["ip_address"], "203.0.113.9")
             self.assertEqual(evaluation.connection_fingerprint["ja4"]["product"], "edge")

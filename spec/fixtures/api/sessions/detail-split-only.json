@@ -38,68 +38,48 @@
     },
     "highlights": [
       {
-        "key": "browser_automation",
+        "key": "summary",
         "effect": "increases_risk",
         "importance": "high",
-        "summary": "Browser automation markers were detected.",
-        "evidence": [
-          {
-            "signal": "webdriver_detected",
-            "name": "WebDriver detected"
-          },
-          {
-            "signal": "anti_detect_browser_indicators",
-            "name": "Anti-detect browser indicators"
-          }
-        ]
+        "summary": "Browserless is driving this session on a device that may be disguised",
+        "detail": null
       },
       {
-        "key": "network_anonymity",
+        "key": "webdriver",
         "effect": "increases_risk",
-        "importance": "medium",
-        "summary": "This session originated from a VPN-associated network.",
+        "importance": "high",
+        "summary": "Set up to be controlled by a script",
+        "detail": "The browser shows signs of WebDriver, the standard way to automate one.",
         "evidence": [
           {
-            "signal": "vpn_associated_ip",
-            "name": "VPN-associated IP"
+            "signal": "webdriver_surface_integrity",
+            "name": "WebDriver surface integrity"
           }
         ]
       },
       {
-        "key": "runtime_anomalies",
+        "key": "devtools",
         "effect": "increases_risk",
-        "importance": "medium",
-        "summary": "Runtime integrity checks found suspicious environment traits.",
+        "importance": "high",
+        "summary": "Controlled through developer tools",
+        "detail": "The browser shows traces of the Chrome DevTools Protocol.",
         "evidence": [
           {
-            "signal": "virtualization_indicators",
-            "name": "Virtualization indicators"
-          },
-          {
-            "signal": "developer_tools_detected",
-            "name": "Developer tools detected"
-          },
-          {
-            "signal": "privacy_hardening_indicators",
-            "name": "Privacy hardening indicators"
+            "signal": "cdp_preparestacktrace_side_channel",
+            "name": "CDP prepareStackTrace side-channel"
           }
         ]
       },
       {
-        "key": "browser_profile_consistent",
-        "effect": "reduces_risk",
-        "importance": "medium",
-        "summary": "Browser identity and device capabilities are internally consistent for a desktop Chromium environment."
-      },
-      {
-        "key": "known_visitor_fingerprint",
-        "effect": "context",
-        "importance": "medium",
-        "summary": "This visitor fingerprint has been seen before.",
+        "key": "session_burst",
+        "effect": "increases_risk",
+        "importance": "high",
+        "summary": "One of many sessions from this IP address in a minute",
+        "detail": null,
         "evidence": [
           {
-            "signal": "returning_visitor_fingerprint",
-            "name": "Seen 14 times"
+            "signal": "same_ip_session_burst",
+            "name": "Same-IP session burst"
           }
         ]
       }
