@@ -25,6 +25,12 @@ class Pages(unittest.TestCase):
             with self.assertRaises(FoilApiError):
                 list(api.sessions.iter())
 
+    def test_repeated_continuation(self):
+        payload = {"data": [], "pagination": {"limit": 10, "has_more": True, "next_cursor": "same"}}
+        with client(payload) as api, self.assertRaises(FoilApiError) as exc:
+            api.sessions.list(cursor="same")
+        self.assertEqual(exc.exception.request_id, "fixture")
+
     def test_target(self):
         row = dict(object="api_key", id="key", type="publishable", name="app",
                    environment="test", client_target="native-ios", status="active",
