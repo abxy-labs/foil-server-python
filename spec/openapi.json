@@ -3834,6 +3834,7 @@
                         "allowed_origins": [
                           "https://app.acme.co/signup"
                         ],
+                        "allowed_ips": null,
                         "scopes": [
                           "*"
                         ],
@@ -3846,6 +3847,7 @@
                         "rotated_at": "2026-03-24T20:00:05.000Z",
                         "revoked_at": "2026-03-24T20:00:05.000Z",
                         "grace_expires_at": "2026-03-24T20:00:05.000Z",
+                        "expires_at": null,
                         "client_target": "browser"
                       }
                     ],
@@ -4064,6 +4066,7 @@
                       "allowed_origins": [
                         "https://app.acme.co/signup"
                       ],
+                      "allowed_ips": null,
                       "scopes": [
                         "*"
                       ],
@@ -4076,6 +4079,7 @@
                       "rotated_at": "2026-03-24T20:00:05.000Z",
                       "revoked_at": "2026-03-24T20:00:05.000Z",
                       "grace_expires_at": "2026-03-24T20:00:05.000Z",
+                      "expires_at": null,
                       "client_target": "browser"
                     },
                     "meta": {
@@ -4279,6 +4283,7 @@
                       "allowed_origins": [
                         "https://app.acme.co/signup"
                       ],
+                      "allowed_ips": null,
                       "scopes": [
                         "*"
                       ],
@@ -4291,6 +4296,7 @@
                       "rotated_at": "2026-03-24T20:00:05.000Z",
                       "revoked_at": "2026-03-24T20:00:05.000Z",
                       "grace_expires_at": "2026-03-24T20:00:05.000Z",
+                      "expires_at": null,
                       "client_target": "browser"
                     },
                     "meta": {
@@ -4476,6 +4482,7 @@
                       "allowed_origins": [
                         "https://app.acme.co/signup"
                       ],
+                      "allowed_ips": null,
                       "scopes": [
                         "*"
                       ],
@@ -4488,6 +4495,7 @@
                       "rotated_at": "2026-03-24T20:00:05.000Z",
                       "revoked_at": "2026-03-24T20:00:05.000Z",
                       "grace_expires_at": "2026-03-24T20:00:05.000Z",
+                      "expires_at": null,
                       "client_target": "browser"
                     },
                     "meta": {
@@ -4690,6 +4698,7 @@
                       "allowed_origins": [
                         "https://app.acme.co/signup"
                       ],
+                      "allowed_ips": null,
                       "scopes": [
                         "*"
                       ],
@@ -4702,6 +4711,7 @@
                       "rotated_at": "2026-03-24T20:00:05.000Z",
                       "revoked_at": "2026-03-24T20:00:05.000Z",
                       "grace_expires_at": "2026-03-24T20:00:05.000Z",
+                      "expires_at": null,
                       "client_target": "browser"
                     },
                     "meta": {
@@ -6609,6 +6619,7 @@
           "name",
           "status",
           "allowed_origins",
+          "allowed_ips",
           "client_target",
           "scopes",
           "rate_limit",
@@ -6617,7 +6628,8 @@
           "created_at",
           "rotated_at",
           "revoked_at",
-          "grace_expires_at"
+          "grace_expires_at",
+          "expires_at"
         ],
         "properties": {
           "object": {
@@ -6669,6 +6681,28 @@
             "example": [
               "https://app.acme.co/signup"
             ]
+          },
+          "allowed_ips": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "example": "203.0.113.0/24"
+                },
+                "example": [
+                  "203.0.113.0/24"
+                ]
+              },
+              {
+                "type": "null",
+                "example": null
+              }
+            ],
+            "example": [
+              "203.0.113.0/24"
+            ],
+            "description": "The addresses and CIDR ranges a secret key works from, or null when it works from any address. Always null for publishable keys."
           },
           "client_target": {
             "anyOf": [
@@ -6781,6 +6815,15 @@
             ],
             "format": "date-time",
             "example": "2026-03-24T20:00:05.000Z"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "example": "2027-06-30T00:00:00.000Z",
+            "description": "When a secret key stops working, or null when it doesn't expire. Always null for publishable keys."
           }
         },
         "example": {
@@ -6793,6 +6836,7 @@
           "allowed_origins": [
             "https://app.acme.co/signup"
           ],
+          "allowed_ips": null,
           "scopes": [
             "*"
           ],
@@ -6805,6 +6849,7 @@
           "rotated_at": "2026-03-24T20:00:05.000Z",
           "revoked_at": "2026-03-24T20:00:05.000Z",
           "grace_expires_at": "2026-03-24T20:00:05.000Z",
+          "expires_at": null,
           "client_target": "browser"
         }
       },
@@ -6853,6 +6898,7 @@
                 "allowed_origins": [
                   "https://app.acme.co/signup"
                 ],
+                "allowed_ips": null,
                 "scopes": [
                   "*"
                 ],
@@ -6865,6 +6911,7 @@
                 "rotated_at": "2026-03-24T20:00:05.000Z",
                 "revoked_at": "2026-03-24T20:00:05.000Z",
                 "grace_expires_at": "2026-03-24T20:00:05.000Z",
+                "expires_at": null,
                 "client_target": "browser"
               }
             },
@@ -6879,6 +6926,7 @@
                 "allowed_origins": [
                   "https://app.acme.co/signup"
                 ],
+                "allowed_ips": null,
                 "scopes": [
                   "*"
                 ],
@@ -6891,6 +6939,7 @@
                 "rotated_at": "2026-03-24T20:00:05.000Z",
                 "revoked_at": "2026-03-24T20:00:05.000Z",
                 "grace_expires_at": "2026-03-24T20:00:05.000Z",
+                "expires_at": null,
                 "client_target": "browser"
               }
             ]
@@ -6922,6 +6971,7 @@
               "allowed_origins": [
                 "https://app.acme.co/signup"
               ],
+              "allowed_ips": null,
               "scopes": [
                 "*"
               ],
@@ -6934,6 +6984,7 @@
               "rotated_at": "2026-03-24T20:00:05.000Z",
               "revoked_at": "2026-03-24T20:00:05.000Z",
               "grace_expires_at": "2026-03-24T20:00:05.000Z",
+              "expires_at": null,
               "client_target": "browser"
             }
           ],
@@ -6967,6 +7018,7 @@
               "allowed_origins": [
                 "https://app.acme.co/signup"
               ],
+              "allowed_ips": null,
               "scopes": [
                 "*"
               ],
@@ -6979,6 +7031,7 @@
               "rotated_at": "2026-03-24T20:00:05.000Z",
               "revoked_at": "2026-03-24T20:00:05.000Z",
               "grace_expires_at": "2026-03-24T20:00:05.000Z",
+              "expires_at": null,
               "client_target": "browser"
             }
           },
@@ -7000,6 +7053,7 @@
             "allowed_origins": [
               "https://app.acme.co/signup"
             ],
+            "allowed_ips": null,
             "scopes": [
               "*"
             ],
@@ -7012,6 +7066,7 @@
             "rotated_at": "2026-03-24T20:00:05.000Z",
             "revoked_at": "2026-03-24T20:00:05.000Z",
             "grace_expires_at": "2026-03-24T20:00:05.000Z",
+            "expires_at": null,
             "client_target": "browser"
           },
           "meta": {
@@ -7151,6 +7206,38 @@
             ],
             "minItems": 1,
             "description": "Required for secret keys. Provide at least one supported secret-key scope, or [\"*\"] for all current and future scopes. Omit for publishable keys."
+          },
+          "allowed_ips": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "example": "203.0.113.0/24"
+                },
+                "maxItems": 100,
+                "example": [
+                  "203.0.113.0/24"
+                ]
+              },
+              {
+                "type": "null",
+                "example": null
+              }
+            ],
+            "example": [
+              "203.0.113.0/24"
+            ],
+            "description": "Secret keys only. IP addresses and CIDR ranges the key works from, such as `203.0.113.7` or `2001:db8:12::/48`. An empty list or null means any address."
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "example": "2027-06-30T00:00:00.000Z",
+            "description": "Secret keys only. When the key stops working, as an RFC 3339 time with a time zone. Must be in the future. Null means the key doesn't expire."
           }
         },
         "example": {
@@ -8545,6 +8632,7 @@
           "name",
           "status",
           "allowed_origins",
+          "allowed_ips",
           "client_target",
           "scopes",
           "rate_limit",
@@ -8554,6 +8642,7 @@
           "rotated_at",
           "revoked_at",
           "grace_expires_at",
+          "expires_at",
           "revealed_key"
         ],
         "properties": {
@@ -8606,6 +8695,28 @@
             "example": [
               "https://app.acme.co/signup"
             ]
+          },
+          "allowed_ips": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "example": "203.0.113.0/24"
+                },
+                "example": [
+                  "203.0.113.0/24"
+                ]
+              },
+              {
+                "type": "null",
+                "example": null
+              }
+            ],
+            "example": [
+              "203.0.113.0/24"
+            ],
+            "description": "The addresses and CIDR ranges a secret key works from, or null when it works from any address. Always null for publishable keys."
           },
           "client_target": {
             "anyOf": [
@@ -8718,6 +8829,15 @@
             ],
             "format": "date-time",
             "example": "2026-03-24T20:00:05.000Z"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "example": "2027-06-30T00:00:00.000Z",
+            "description": "When a secret key stops working, or null when it doesn't expire. Always null for publishable keys."
           }
         },
         "example": {
@@ -8730,6 +8850,7 @@
           "allowed_origins": [
             "https://app.acme.co/signup"
           ],
+          "allowed_ips": null,
           "scopes": [
             "*"
           ],
@@ -8742,6 +8863,7 @@
           "rotated_at": "2026-03-24T20:00:05.000Z",
           "revoked_at": "2026-03-24T20:00:05.000Z",
           "grace_expires_at": "2026-03-24T20:00:05.000Z",
+          "expires_at": null,
           "client_target": "browser"
         }
       },
@@ -8765,6 +8887,7 @@
               "allowed_origins": [
                 "https://app.acme.co/signup"
               ],
+              "allowed_ips": null,
               "scopes": [
                 "*"
               ],
@@ -8777,6 +8900,7 @@
               "rotated_at": "2026-03-24T20:00:05.000Z",
               "revoked_at": "2026-03-24T20:00:05.000Z",
               "grace_expires_at": "2026-03-24T20:00:05.000Z",
+              "expires_at": null,
               "client_target": "browser"
             }
           },
@@ -8798,6 +8922,7 @@
             "allowed_origins": [
               "https://app.acme.co/signup"
             ],
+            "allowed_ips": null,
             "scopes": [
               "*"
             ],
@@ -8810,6 +8935,7 @@
             "rotated_at": "2026-03-24T20:00:05.000Z",
             "revoked_at": "2026-03-24T20:00:05.000Z",
             "grace_expires_at": "2026-03-24T20:00:05.000Z",
+            "expires_at": null,
             "client_target": "browser"
           },
           "meta": {
@@ -18169,6 +18295,38 @@
             ],
             "minItems": 1,
             "description": "When updating a secret key, provide at least one supported secret-key scope, or [\"*\"] for all current and future scopes."
+          },
+          "allowed_ips": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "example": "203.0.113.0/24"
+                },
+                "maxItems": 100,
+                "example": [
+                  "203.0.113.0/24"
+                ]
+              },
+              {
+                "type": "null",
+                "example": null
+              }
+            ],
+            "example": [
+              "203.0.113.0/24"
+            ],
+            "description": "Secret keys only. IP addresses and CIDR ranges the key works from, such as `203.0.113.7` or `2001:db8:12::/48`. An empty list or null means any address."
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "example": "2027-06-30T00:00:00.000Z",
+            "description": "Secret keys only. When the key stops working, as an RFC 3339 time with a time zone. Must be in the future. Null means the key doesn't expire."
           }
         },
         "example": {
