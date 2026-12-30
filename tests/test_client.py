@@ -455,6 +455,33 @@ class ClientTests(unittest.TestCase):
         finally:
             client.close()
 
+    def test_api_key_ip_limits_and_expiry(self) -> None:
+        limits = {"allowed_ips": ["203.0.113.0/24"], "expires_at": "2027-06-30T00:00:00.000Z"}
+        data = {**load_fixture("api/organizations/api-key-create.json")["data"], **limits}
+        bodies: list[object] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            bodies.append(json.loads(request.content))
+            return json_response({"data": data})
+
+        with Foil(secret_key="sk_live_test", transport=httpx.MockTransport(handler)) as client:
+            keys = client.organizations.api_keys
+            key = keys.create("org", name="Backend", type="secret", scopes=["*"], **limits)
+            keys.update("org", "key", **limits)
+            keys.update("org", "key", allowed_ips=[])
+            keys.clear_expires_at("org", "key")
+
+        self.assertEqual({"allowed_ips": key.allowed_ips, "expires_at": key.expires_at}, limits)
+        self.assertEqual(
+            bodies,
+            [
+                {"name": "Backend", "type": "secret", "scopes": ["*"], **limits},
+                limits,
+                {"allowed_ips": []},
+                {"expires_at": None},
+            ],
+        )
+
     def test_webhooks_use_event_history_endpoints(self) -> None:
         delivery = {
             "object": "webhook_delivery",

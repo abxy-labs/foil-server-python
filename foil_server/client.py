@@ -450,6 +450,8 @@ def _parse_organization(data: dict[str, Any]) -> Organization:
 def _parse_api_key(data: dict[str, Any]) -> ApiKey:
     return ApiKey(
         client_target=data.get("client_target"),
+        allowed_ips=[str(value) for value in data["allowed_ips"]] if data.get("allowed_ips") is not None else None,
+        expires_at=data.get("expires_at"),
         object=str(data["object"]),
         id=str(data["id"]),
         type=str(data["type"]),
@@ -900,7 +902,14 @@ class ApiKeysAPI(_BaseAPI):
         client_target: str | None = None,
         allowed_origins: list[str] | None = None,
         scopes: list[str] | None = None,
+        allowed_ips: list[str] | None = None,
+        expires_at: str | None = None,
     ) -> IssuedApiKey:
+        """Create an API key.
+
+        ``allowed_ips`` and ``expires_at`` apply to secret keys only. ``allowed_ips`` takes up to 100 IP
+        addresses or CIDR ranges, and ``expires_at`` a future RFC 3339 time with a time zone.
+        """
         response = self._client._request_json(
             "POST",
             f"/v1/organizations/{organization_id}/api-keys",
@@ -912,6 +921,8 @@ class ApiKeysAPI(_BaseAPI):
                     "client_target": client_target,
                     "allowed_origins": allowed_origins,
                     "scopes": scopes,
+                    "allowed_ips": allowed_ips,
+                    "expires_at": expires_at,
                 }
             ),
         )
@@ -943,11 +954,35 @@ class ApiKeysAPI(_BaseAPI):
         name: str | None = None,
         allowed_origins: list[str] | None = None,
         scopes: list[str] | None = None,
+        allowed_ips: list[str] | None = None,
+        expires_at: str | None = None,
     ) -> ApiKey:
+        """Update an API key. Arguments left as ``None`` are unchanged.
+
+        Pass ``allowed_ips=[]`` to let a secret key work from any address. Use :meth:`clear_expires_at`
+        to remove its expiry.
+        """
         response = self._client._request_json(
             "PATCH",
             f"/v1/organizations/{organization_id}/api-keys/{key_id}",
-            body=_compact_query({"name": name, "allowed_origins": allowed_origins, "scopes": scopes}),
+            body=_compact_query(
+                {
+                    "name": name,
+                    "allowed_origins": allowed_origins,
+                    "scopes": scopes,
+                    "allowed_ips": allowed_ips,
+                    "expires_at": expires_at,
+                }
+            ),
+        )
+        return _parse_api_key(dict(response["data"]))
+
+    def clear_expires_at(self, organization_id: str, key_id: str) -> ApiKey:
+        """Remove a secret key's expiry."""
+        response = self._client._request_json(
+            "PATCH",
+            f"/v1/organizations/{organization_id}/api-keys/{key_id}",
+            body={"expires_at": None},
         )
         return _parse_api_key(dict(response["data"]))
 

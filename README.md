@@ -121,7 +121,13 @@ created = client.organizations.api_keys.create(
     name="Production",
     type="secret",
     scopes=["sessions:list", "sessions:read"],
+    allowed_ips=["203.0.113.0/24"],
+    expires_at="2027-06-30T00:00:00Z",
 )
+
+# Remove the limits: the key works from any address and doesn't expire.
+client.organizations.api_keys.update("org_123", created.id, allowed_ips=[])
+client.organizations.api_keys.clear_expires_at("org_123", created.id)
 
 client.organizations.api_keys.revoke("org_123", created.id)
 ```

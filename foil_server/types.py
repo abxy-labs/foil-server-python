@@ -327,6 +327,10 @@ class Organization:
 @dataclass(frozen=True)
 class ApiKey:
     client_target: str | None = field(default=None, kw_only=True)
+    allowed_ips: list[str] | None = field(default=None, kw_only=True)
+    """The IP addresses and CIDR ranges a secret key works from. ``None`` when it works from any address."""
+    expires_at: str | None = field(default=None, kw_only=True)
+    """When a secret key stops working. ``None`` when it doesn't expire."""
     object: str
     id: str
     type: str
